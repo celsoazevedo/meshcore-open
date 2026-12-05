@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:image/image.dart' as img;
 import 'package:koni_jxl_flutter/koni_jxl_flutter.dart';
 
 import '../connector/meshcore_protocol.dart';
@@ -51,19 +52,19 @@ enum ThemeIconSlot {
 }
 
 /// A theme's replacement for one [ThemeIconSlot]: either a named icon from
-/// [kThemeIconCatalog] or a small picture (PNG, base64 in JSON).
+/// [kThemeIconCatalog] or a small picture (WebP, base64 in JSON).
 @immutable
 class ThemeIconOverride {
   /// Key in [kThemeIconCatalog].
   final String? icon;
 
-  /// Base64-encoded picture (JPEG XL; older themes may hold PNG).
+  /// Base64-encoded picture (WebP; older themes may hold JPEG XL or PNG).
   final String? image;
 
   /// Decoded once so the image provider keeps hitting the same cache entry.
   final Uint8List? imageBytes;
 
-  /// A JPEG XL picture bundled with the app (see [isThemeAssetPath]).
+  /// A WebP picture bundled with the app (see [themeAssetPath]).
   final String? asset;
 
   const ThemeIconOverride.icon(String this.icon)
@@ -103,10 +104,8 @@ class ThemeIconOverride {
         return null;
       }
     }
-    final asset = json['asset'];
-    if (isThemeAssetPath(asset)) {
-      return ThemeIconOverride.asset(asset as String);
-    }
+    final asset = themeAssetPath(json['asset']);
+    if (asset != null) return ThemeIconOverride.asset(asset);
     final icon = json['icon'];
     if (icon is String && kThemeIconCatalog.containsKey(icon)) {
       return ThemeIconOverride.icon(icon);
@@ -146,23 +145,32 @@ ImageProvider? themePictureOf(ThemeIconOverride? override) {
   final bytes = override?.imageBytes;
   if (bytes != null) return themePictureProvider(bytes);
   final asset = override?.asset;
-  if (asset != null) return JxlImageProvider.asset(asset);
+  if (asset != null) return AssetImage(asset);
   return null;
 }
 
 /// Folder holding the pictures of the built-in themes.
 const String kThemeAssetDir = 'assets/themes/';
 
-/// Whether [value] names a bundled theme picture. Shared codes may only
-/// point inside [kThemeAssetDir], and only at JPEG XL files.
-bool isThemeAssetPath(Object? value) =>
-    value is String &&
-    value.startsWith(kThemeAssetDir) &&
-    value.endsWith('.jxl') &&
-    !value.contains('..');
+/// The bundled theme picture [value] names, or null. Shared codes may only
+/// point inside [kThemeAssetDir], and only at WebP files. Themes from older
+/// versions name the JPEG XL files these replaced, so those map to WebP.
+String? themeAssetPath(Object? value) {
+  if (value is! String ||
+      !value.startsWith(kThemeAssetDir) ||
+      value.contains('..')) {
+    return null;
+  }
+  if (value.endsWith('.webp')) return value;
+  if (value.endsWith('.jxl')) {
+    return '${value.substring(0, value.length - 4)}.webp';
+  }
+  return null;
+}
 
-/// Image provider for theme picture bytes: JPEG XL, or PNG/JPEG from themes
-/// made before pictures were stored as JPEG XL.
+/// Image provider for theme picture bytes: WebP, or JPEG XL, PNG or JPEG
+/// from older versions. JPEG XL is converted to WebP at start (see
+/// `ChatBackgroundService.convertJpegXlPictures`); web cannot decode it.
 ImageProvider themePictureProvider(Uint8List bytes) =>
     looksLikeJxl(bytes) ? JxlImageProvider.memory(bytes) : MemoryImage(bytes);
 
@@ -320,7 +328,7 @@ class ThemedIcon extends StatelessWidget {
         child: Image(
           image: bytes != null
               ? themePictureProvider(bytes)
-              : JxlImageProvider.asset(asset!),
+              : AssetImage(asset!),
           fit: BoxFit.contain,
           gaplessPlayback: true,
           filterQuality: FilterQuality.medium,
@@ -346,34 +354,62 @@ const double kThemePictureIconScale = 1.6;
 /// keep themes and share codes light, big enough for high-DPI icons.
 const int kThemeIconImageMaxSide = 128;
 
-/// Decodes any common image format and re-encodes it as lossless JPEG XL
-/// (which keeps transparency) no larger than [kThemeIconImageMaxSide] on its
-/// longest side. Returns null when [bytes] is not a readable image.
+/// Decodes any common image format (or JPEG XL from older versions) and
+/// re-encodes it as lossless WebP (which keeps transparency) no larger than
+/// [kThemeIconImageMaxSide] on its longest side. Returns null when [bytes] is
+/// not a readable image.
 Future<Uint8List?> shrinkThemeIconImage(Uint8List bytes) async {
+  ui.Image? image;
   try {
-    final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
-    final codec = await ui.instantiateImageCodecWithSize(
-      buffer,
-      getTargetSize: (width, height) {
-        final longest = width > height ? width : height;
-        if (longest <= kThemeIconImageMaxSide) {
-          return ui.TargetImageSize(width: width, height: height);
-        }
-        final scale = kThemeIconImageMaxSide / longest;
-        return ui.TargetImageSize(
-          width: (width * scale).round().clamp(1, kThemeIconImageMaxSide),
-          height: (height * scale).round().clamp(1, kThemeIconImageMaxSide),
-        );
-      },
-    );
-    final frame = await codec.getNextFrame();
-    codec.dispose();
-    try {
-      return await encodeJxlFromUiImage(frame.image);
-    } finally {
-      frame.image.dispose();
+    if (looksLikeJxl(bytes)) {
+      image = await decodeJxlToUiImage(
+        bytes,
+        cacheWidth: kThemeIconImageMaxSide,
+        cacheHeight: kThemeIconImageMaxSide,
+      );
+    } else {
+      final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+      final codec = await ui.instantiateImageCodecWithSize(
+        buffer,
+        getTargetSize: (width, height) {
+          final longest = width > height ? width : height;
+          if (longest <= kThemeIconImageMaxSide) {
+            return ui.TargetImageSize(width: width, height: height);
+          }
+          final scale = kThemeIconImageMaxSide / longest;
+          return ui.TargetImageSize(
+            width: (width * scale).round().clamp(1, kThemeIconImageMaxSide),
+            height: (height * scale).round().clamp(1, kThemeIconImageMaxSide),
+          );
+        },
+      );
+      image = (await codec.getNextFrame()).image;
+      codec.dispose();
     }
+    final pixels = await image.toByteData(
+      format: ui.ImageByteFormat.rawStraightRgba,
+    );
+    return await compute(_encodeLosslessWebP, (
+      pixels!.buffer.asUint8List(pixels.offsetInBytes, pixels.lengthInBytes),
+      image.width,
+      image.height,
+    ));
   } catch (_) {
     return null;
+  } finally {
+    image?.dispose();
   }
+}
+
+Uint8List _encodeLosslessWebP((Uint8List, int, int) rgba) {
+  final (pixels, width, height) = rgba;
+  return img.encodeWebP(
+    img.Image.fromBytes(
+      width: width,
+      height: height,
+      bytes: pixels.buffer,
+      bytesOffset: pixels.offsetInBytes,
+      numChannels: 4,
+    ),
+  );
 }

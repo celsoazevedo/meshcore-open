@@ -104,8 +104,13 @@ void main() async {
   // Undo a review-mode session the app was killed in before it could exit.
   await endReviewModeSession(appSettingsService);
   final chatBackgroundService = ChatBackgroundService(appSettingsService);
-  // Drop pictures left behind by removed backgrounds or abandoned edits.
-  unawaited(chatBackgroundService.collectGarbage());
+  // Drop pictures left behind by removed backgrounds or abandoned edits, then
+  // convert JPEG XL pictures saved by older versions to WebP.
+  unawaited(
+    chatBackgroundService.collectGarbage().then(
+      (_) => chatBackgroundService.convertJpegXlPictures(),
+    ),
+  );
 
   // ---- image messages (AEIC over GRP_DATA) --------------------------------
   // The codec owns the ONNX decoder; the store owns received-image state and

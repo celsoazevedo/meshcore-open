@@ -76,21 +76,30 @@ void main() {
       expect(find.byIcon(Icons.map_outlined), findsOneWidget);
     });
 
-    testWidgets('pictures are shrunk to a lossless JPEG XL', (tester) async {
+    Future<ui.Image> redImage(int width, int height) {
+      final recorder = ui.PictureRecorder();
+      Canvas(recorder).drawRect(
+        Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+        Paint()..color = const Color(0xFFFF0000),
+      );
+      return recorder.endRecording().toImage(width, height);
+    }
+
+    Future<ui.Image> decode(Uint8List bytes) async {
+      final codec = await ui.instantiateImageCodec(bytes);
+      return (await codec.getNextFrame()).image;
+    }
+
+    testWidgets('pictures are shrunk to a lossless WebP', (tester) async {
       final big = await tester.runAsync(() async {
-        final recorder = ui.PictureRecorder();
-        Canvas(recorder).drawRect(
-          const Rect.fromLTWH(0, 0, 400, 200),
-          Paint()..color = const Color(0xFFFF0000),
-        );
-        final image = await recorder.endRecording().toImage(400, 200);
+        final image = await redImage(400, 200);
         final data = await image.toByteData(format: ui.ImageByteFormat.png);
         return data!.buffer.asUint8List();
       });
-      final shrunk = await tester.runAsync(() => shrinkThemeIconImage(big!));
-      expect(looksLikeJxl(shrunk!), isTrue);
+      final shrunk = (await tester.runAsync(() => shrinkThemeIconImage(big!)))!;
+      expect(String.fromCharCodes(shrunk.sublist(8, 16)), 'WEBPVP8L');
       final size = await tester.runAsync(() async {
-        final image = await decodeJxlToUiImage(shrunk);
+        final image = await decode(shrunk);
         return Size(image.width.toDouble(), image.height.toDouble());
       });
       expect(size, const Size(128, 64));
@@ -100,6 +109,22 @@ void main() {
         ),
         isNull,
       );
+    });
+
+    testWidgets('JPEG XL pictures from older versions become WebP', (
+      tester,
+    ) async {
+      final webp = await tester.runAsync(() async {
+        final jxl = await encodeJxlFromUiImage(await redImage(48, 32));
+        return shrinkThemeIconImage(jxl);
+      });
+      expect(String.fromCharCodes(webp!.sublist(8, 16)), 'WEBPVP8L');
+      final pixel = await tester.runAsync(() async {
+        final image = await decode(webp);
+        expect(image.width, 48);
+        return (await image.toByteData())!.getUint32(0);
+      });
+      expect(pixel, 0xFF0000FF); // opaque red, RGBA
     });
   });
 

@@ -343,7 +343,23 @@ Follow the same pattern for any new remote-value screen. Exception: the read-onl
 - Upper-casing is done in code (`SectionHeader`, `StatTile`, `RouteChip`); keep the ARB strings in normal case.
 - Test with a long locale (German, Portuguese) and a large system font (at least 1.3×, ideally 2.0×) on a narrow phone (320dp). `test/screens/small_screen_layout_test.dart` checks many screens at 320×568 at 1.0, 1.3 and 2.0× in English; add new screens to it.
 
-## 11. Checklist for a UI change
+## 11. Images and icons
+
+Theme and chat background pictures, bundled or stored, use WebP: Flutter decodes it on every platform and in every supported browser without a package, and the pure Dart `image` package encodes it, web included. Prefer it for new kinds of pictures. When you add a kind of image or change a format, update this table in the same change.
+
+| Image | Format | Settings | Why |
+|---|---|---|---|
+| Holiday theme backgrounds (`assets/themes/`) | WebP, lossy | `cwebp -q 90 -m 6 -sharp_yuv`, 900x1600 | Decodes everywhere; about 1.2 MB for all four |
+| Holiday theme icons and map markers (`assets/themes/`) | WebP, lossless | `cwebp -lossless -z 9 -exact`, 128 px | Keeps transparency and exact pixels |
+| Chat background pictures | WebP, lossy | `image` package, quality 87, longest side 1080 px (`ChatBackgroundService`) | Shown faded behind messages; encodes on every platform |
+| Theme icon pictures | WebP, lossless | `image` package, longest side 128 px (`shrinkThemeIconImage`) | Keeps transparency; small enough for theme codes |
+| Received image messages | PNG | `ui.Image.toByteData` (`image_codec_service.dart`) | Lossless output of the image codec |
+| Launcher and platform icons (`android/`, `ios/`, `macos/`, `windows/`, `web/`, `mesh-icon.png`) | PNG (ICO on Windows) | `flutter_launcher_icons` for Android and iOS; the rest by hand | Asset catalogs, Linux icon themes and `apple-touch-icon` take PNG |
+| Store and README images (`metadata/`, `docs/screenshots/`) | PNG or JPEG | | F-Droid and fastlane accept only PNG and JPEG, and CI checks it |
+
+Avoid AVIF (no decoder on Linux, and Flutter's web decoder fails on it in Chromium in Flutter 3.47) and JPEG XL (Flutter has no built-in decoder). `koni_jxl_flutter` is kept for one release only to convert JPEG XL pictures saved by older versions; it does not work in the web build.
+
+## 12. Checklist for a UI change
 
 - [ ] Colours from `colorScheme` or theme extensions; no raw `Colors.*` or `MeshPalette.ink/bg/line` in chrome.
 - [ ] Text styles from `textTheme` or `MeshTheme.mono`; nothing below 12.
@@ -360,9 +376,10 @@ Follow the same pattern for any new remote-value screen. Exception: the read-onl
 - [ ] All strings in `app_en.arb`; checked in German or Portuguese at 1.3× and 2.0× on a narrow screen.
 - [ ] Settings row titles in Title Case (English); descriptions without a trailing full stop.
 - [ ] Light, dark and one custom theme checked.
+- [ ] New pictures and icons follow [Images and icons](#11-images-and-icons).
 - [ ] This page updated if you introduced or changed a pattern.
 
-## 12. Known inconsistencies
+## 13. Known inconsistencies
 
 The current code does not yet follow this page everywhere:
 

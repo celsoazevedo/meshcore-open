@@ -243,7 +243,7 @@ class CustomTheme {
       accent: Color(0xFFFF7A1A),
       icons: _HolidayIcons.halloween,
       chatBackground: ChatBackground.asset(
-        'assets/themes/halloween/background.jxl',
+        'assets/themes/halloween/background.webp',
         fade: 0.35,
       ),
     ),
@@ -254,7 +254,7 @@ class CustomTheme {
       accent: Color(0xFFF2A93B),
       icons: _HolidayIcons.thanksgiving,
       chatBackground: ChatBackground.asset(
-        'assets/themes/thanksgiving/background.jxl',
+        'assets/themes/thanksgiving/background.webp',
         fade: 0.3,
       ),
     ),
@@ -265,7 +265,7 @@ class CustomTheme {
       accent: Color(0xFFE5484D),
       icons: _HolidayIcons.christmas,
       chatBackground: ChatBackground.asset(
-        'assets/themes/christmas/background.jxl',
+        'assets/themes/christmas/background.webp',
         fade: 0.35,
       ),
     ),
@@ -276,7 +276,7 @@ class CustomTheme {
       accent: Color(0xFFF5C542),
       icons: _HolidayIcons.newYear,
       chatBackground: ChatBackground.asset(
-        'assets/themes/new_year/background.jxl',
+        'assets/themes/new_year/background.webp',
         fade: 0.35,
       ),
     ),
@@ -322,73 +322,93 @@ bool isDarkColor(Color color) {
 /// Icon sets for [CustomTheme.holidayPresets]: the three tabs and Send.
 abstract final class _HolidayIcons {
   static const halloween = {
-    'contacts': ThemeIconOverride.asset('assets/themes/halloween/contacts.jxl'),
-    'channels': ThemeIconOverride.asset('assets/themes/halloween/channels.jxl'),
-    'map': ThemeIconOverride.asset('assets/themes/halloween/map.jxl'),
-    'send': ThemeIconOverride.asset('assets/themes/halloween/send.jxl'),
-    'map_chat': ThemeIconOverride.asset('assets/themes/halloween/map_chat.jxl'),
+    'contacts': ThemeIconOverride.asset(
+      'assets/themes/halloween/contacts.webp',
+    ),
+    'channels': ThemeIconOverride.asset(
+      'assets/themes/halloween/channels.webp',
+    ),
+    'map': ThemeIconOverride.asset('assets/themes/halloween/map.webp'),
+    'send': ThemeIconOverride.asset('assets/themes/halloween/send.webp'),
+    'map_chat': ThemeIconOverride.asset(
+      'assets/themes/halloween/map_chat.webp',
+    ),
     'map_repeater': ThemeIconOverride.asset(
-      'assets/themes/halloween/map_repeater.jxl',
+      'assets/themes/halloween/map_repeater.webp',
     ),
-    'map_room': ThemeIconOverride.asset('assets/themes/halloween/map_room.jxl'),
+    'map_room': ThemeIconOverride.asset(
+      'assets/themes/halloween/map_room.webp',
+    ),
     'map_sensor': ThemeIconOverride.asset(
-      'assets/themes/halloween/map_sensor.jxl',
+      'assets/themes/halloween/map_sensor.webp',
     ),
-    'map_self': ThemeIconOverride.asset('assets/themes/halloween/map_self.jxl'),
+    'map_self': ThemeIconOverride.asset(
+      'assets/themes/halloween/map_self.webp',
+    ),
   };
   static const thanksgiving = {
     'contacts': ThemeIconOverride.asset(
-      'assets/themes/thanksgiving/contacts.jxl',
+      'assets/themes/thanksgiving/contacts.webp',
     ),
     'channels': ThemeIconOverride.asset(
-      'assets/themes/thanksgiving/channels.jxl',
+      'assets/themes/thanksgiving/channels.webp',
     ),
-    'map': ThemeIconOverride.asset('assets/themes/thanksgiving/map.jxl'),
-    'send': ThemeIconOverride.asset('assets/themes/thanksgiving/send.jxl'),
+    'map': ThemeIconOverride.asset('assets/themes/thanksgiving/map.webp'),
+    'send': ThemeIconOverride.asset('assets/themes/thanksgiving/send.webp'),
     'map_chat': ThemeIconOverride.asset(
-      'assets/themes/thanksgiving/map_chat.jxl',
+      'assets/themes/thanksgiving/map_chat.webp',
     ),
     'map_repeater': ThemeIconOverride.asset(
-      'assets/themes/thanksgiving/map_repeater.jxl',
+      'assets/themes/thanksgiving/map_repeater.webp',
     ),
     'map_room': ThemeIconOverride.asset(
-      'assets/themes/thanksgiving/map_room.jxl',
+      'assets/themes/thanksgiving/map_room.webp',
     ),
     'map_sensor': ThemeIconOverride.asset(
-      'assets/themes/thanksgiving/map_sensor.jxl',
+      'assets/themes/thanksgiving/map_sensor.webp',
     ),
     'map_self': ThemeIconOverride.asset(
-      'assets/themes/thanksgiving/map_self.jxl',
+      'assets/themes/thanksgiving/map_self.webp',
     ),
   };
   static const christmas = {
-    'contacts': ThemeIconOverride.asset('assets/themes/christmas/contacts.jxl'),
-    'channels': ThemeIconOverride.asset('assets/themes/christmas/channels.jxl'),
-    'map': ThemeIconOverride.asset('assets/themes/christmas/map.jxl'),
-    'send': ThemeIconOverride.asset('assets/themes/christmas/send.jxl'),
-    'map_chat': ThemeIconOverride.asset('assets/themes/christmas/map_chat.jxl'),
+    'contacts': ThemeIconOverride.asset(
+      'assets/themes/christmas/contacts.webp',
+    ),
+    'channels': ThemeIconOverride.asset(
+      'assets/themes/christmas/channels.webp',
+    ),
+    'map': ThemeIconOverride.asset('assets/themes/christmas/map.webp'),
+    'send': ThemeIconOverride.asset('assets/themes/christmas/send.webp'),
+    'map_chat': ThemeIconOverride.asset(
+      'assets/themes/christmas/map_chat.webp',
+    ),
     'map_repeater': ThemeIconOverride.asset(
-      'assets/themes/christmas/map_repeater.jxl',
+      'assets/themes/christmas/map_repeater.webp',
     ),
-    'map_room': ThemeIconOverride.asset('assets/themes/christmas/map_room.jxl'),
+    'map_room': ThemeIconOverride.asset(
+      'assets/themes/christmas/map_room.webp',
+    ),
     'map_sensor': ThemeIconOverride.asset(
-      'assets/themes/christmas/map_sensor.jxl',
+      'assets/themes/christmas/map_sensor.webp',
     ),
-    'map_self': ThemeIconOverride.asset('assets/themes/christmas/map_self.jxl'),
+    'map_self': ThemeIconOverride.asset(
+      'assets/themes/christmas/map_self.webp',
+    ),
   };
   static const newYear = {
-    'contacts': ThemeIconOverride.asset('assets/themes/new_year/contacts.jxl'),
-    'channels': ThemeIconOverride.asset('assets/themes/new_year/channels.jxl'),
-    'map': ThemeIconOverride.asset('assets/themes/new_year/map.jxl'),
-    'send': ThemeIconOverride.asset('assets/themes/new_year/send.jxl'),
-    'map_chat': ThemeIconOverride.asset('assets/themes/new_year/map_chat.jxl'),
+    'contacts': ThemeIconOverride.asset('assets/themes/new_year/contacts.webp'),
+    'channels': ThemeIconOverride.asset('assets/themes/new_year/channels.webp'),
+    'map': ThemeIconOverride.asset('assets/themes/new_year/map.webp'),
+    'send': ThemeIconOverride.asset('assets/themes/new_year/send.webp'),
+    'map_chat': ThemeIconOverride.asset('assets/themes/new_year/map_chat.webp'),
     'map_repeater': ThemeIconOverride.asset(
-      'assets/themes/new_year/map_repeater.jxl',
+      'assets/themes/new_year/map_repeater.webp',
     ),
-    'map_room': ThemeIconOverride.asset('assets/themes/new_year/map_room.jxl'),
+    'map_room': ThemeIconOverride.asset('assets/themes/new_year/map_room.webp'),
     'map_sensor': ThemeIconOverride.asset(
-      'assets/themes/new_year/map_sensor.jxl',
+      'assets/themes/new_year/map_sensor.webp',
     ),
-    'map_self': ThemeIconOverride.asset('assets/themes/new_year/map_self.jxl'),
+    'map_self': ThemeIconOverride.asset('assets/themes/new_year/map_self.webp'),
   };
 }

@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter/foundation.dart';
+import 'package:image/image.dart' as img;
 import 'package:koni_jxl_flutter/koni_jxl_flutter.dart';
 
 import '../models/channel.dart';
@@ -11,6 +12,7 @@ import '../models/chat_background.dart';
 import '../models/contact.dart';
 import '../models/custom_theme.dart';
 import '../storage/prefs_manager.dart';
+import '../theme/theme_icons.dart';
 import '../utils/app_logger.dart';
 import 'app_settings_service.dart';
 import 'chat_background_image_store.dart';
@@ -27,10 +29,10 @@ class ChatBackgroundService extends ChangeNotifier {
   /// Longest side of a stored picture, in pixels.
   static const int maxImageSide = 1080;
 
-  /// JPEG XL lossy "distance" (cjxl-style; 1 is visually lossless). A chat
-  /// background is shown faded behind messages, so 2 keeps it sharp at a
-  /// fraction of the size.
-  static const double jxlDistance = 2.0;
+  /// Lossy WebP quality. A background is shown faded, so SSIMULACRA2 about 80
+  /// is enough: on 8 phone photos 87 scored 80.2, 6% smaller than the JPEG XL
+  /// files of earlier versions.
+  static const int webpQuality = 87;
 
   final AppSettingsService _settings;
   final ChatBackgroundImageStore _images;
@@ -115,32 +117,108 @@ class ChatBackgroundService extends ChangeNotifier {
     if (cached != null) return cached;
     if (_loading.add(imageId)) {
       unawaited(
-        _images.read(imageId).then((bytes) {
-          _loading.remove(imageId);
-          if (bytes == null) return;
-          _imageCache[imageId] = bytes;
-          notifyListeners();
-        }),
+        _images
+            .read(imageId)
+            .then(
+              (bytes) {
+                _loading.remove(imageId);
+                if (bytes == null) return;
+                _imageCache[imageId] = bytes;
+                notifyListeners();
+              },
+              onError: (Object _) {
+                _loading.remove(imageId);
+              },
+            ),
       );
     }
     return null;
   }
 
   /// Shrinks a picture (any format Flutter or JPEG XL decodes), re-encodes
-  /// it as JPEG XL and stores it. Returns its ID, or null when [bytes] is not
-  /// a readable image.
+  /// it as WebP and stores it. Returns its ID, or null when [bytes] is not a
+  /// readable image.
   Future<String?> addImage(Uint8List bytes) async {
-    final jxl = await encodeChatBackgroundJxl(bytes);
-    if (jxl == null) return null;
-    final id = crypto.sha256.convert(jxl).toString().substring(0, 20);
-    _imageCache[id] = jxl;
-    await _images.write(id, jxl);
+    final webp = await encodeChatBackground(bytes);
+    if (webp == null) return null;
+    final id = crypto.sha256.convert(webp).toString().substring(0, 20);
+    _imageCache[id] = webp;
+    await _images.write(id, webp);
     return id;
   }
 
+  /// Converts the JPEG XL pictures older versions saved to WebP: stored
+  /// chat backgrounds (keeping their IDs) and theme icon pictures. A picture
+  /// that fails to convert is kept as it is and tried again next start.
+  Future<void> convertJpegXlPictures() async {
+    // Web builds cannot decode JPEG XL, so they never stored any that showed.
+    if (kIsWeb) return;
+    try {
+      for (final id in await _images.listIds()) {
+        final bytes = await _images.read(id);
+        if (bytes == null || !looksLikeJxl(bytes)) continue;
+        final webp = await encodeChatBackground(bytes);
+        if (webp == null) continue;
+        await _images.write(id, webp);
+        if (_imageCache.containsKey(id)) {
+          _imageCache[id] = webp;
+          notifyListeners();
+        }
+      }
+      final icons = await _convertJxlIcons(_settings.settings.customThemes);
+      if (icons.isEmpty) return;
+      // Applied to the themes as they are now, in case one changed meanwhile.
+      await _settings.updateSettings(
+        _settings.settings.copyWith(
+          customThemes: [
+            for (final theme in _settings.settings.customThemes)
+              theme.copyWith(
+                icons: theme.icons.map(
+                  (slot, icon) => MapEntry(slot, icons[icon.image] ?? icon),
+                ),
+              ),
+          ],
+        ),
+      );
+    } catch (e) {
+      appLogger.warn('Could not convert JPEG XL pictures: $e');
+    }
+  }
+
+  /// WebP replacements for the JPEG XL icon pictures in [themes], keyed by
+  /// the old picture's base64. Pictures that fail to convert are left out.
+  Future<Map<String, ThemeIconOverride>> _convertJxlIcons(
+    List<CustomTheme> themes,
+  ) async {
+    final converted = <String, ThemeIconOverride>{};
+    for (final theme in themes) {
+      for (final icon in theme.icons.values) {
+        final bytes = icon.imageBytes;
+        if (bytes == null ||
+            !looksLikeJxl(bytes) ||
+            converted.containsKey(icon.image)) {
+          continue;
+        }
+        final webp = await shrinkThemeIconImage(bytes);
+        if (webp == null) continue;
+        converted[icon.image!] = ThemeIconOverride.image(webp);
+      }
+    }
+    return converted;
+  }
+
   /// Writes any picture carried inline by [theme] (from a share code or
-  /// file) to the image store, so the theme can be saved in settings.
+  /// file) to the image store, so the theme can be saved in settings, and
+  /// converts JPEG XL icon pictures from older versions to WebP.
   Future<CustomTheme> storeThemeImages(CustomTheme theme) async {
+    final icons = await _convertJxlIcons([theme]);
+    if (icons.isNotEmpty) {
+      theme = theme.copyWith(
+        icons: theme.icons.map(
+          (slot, icon) => MapEntry(slot, icons[icon.image] ?? icon),
+        ),
+      );
+    }
     final background = theme.chatBackground;
     final inline = background?.inlineImage;
     if (background == null || inline == null) return theme;
@@ -190,12 +268,12 @@ class ChatBackgroundService extends ChangeNotifier {
 }
 
 /// Decodes [bytes], shrinks the picture to fit
-/// [ChatBackgroundService.maxImageSide] and encodes it as lossy JPEG XL.
+/// [ChatBackgroundService.maxImageSide] and encodes it as lossy WebP.
 /// Returns null for unreadable input.
 ///
 /// Non-JXL input goes through Flutter's decoder, which also applies a
-/// photo's EXIF rotation.
-Future<Uint8List?> encodeChatBackgroundJxl(Uint8List bytes) async {
+/// photo's EXIF rotation. JPEG XL comes from older versions.
+Future<Uint8List?> encodeChatBackground(Uint8List bytes) async {
   const maxSide = ChatBackgroundService.maxImageSide;
   ui.Image? image;
   try {
@@ -224,14 +302,33 @@ Future<Uint8List?> encodeChatBackgroundJxl(Uint8List bytes) async {
       image = (await codec.getNextFrame()).image;
       codec.dispose();
     }
-    return await encodeJxlLossyFromUiImage(
-      image,
-      distance: ChatBackgroundService.jxlDistance,
+    final pixels = await image.toByteData(
+      format: ui.ImageByteFormat.rawStraightRgba,
     );
+    return await compute(_encodeLossyWebP, (
+      pixels!.buffer.asUint8List(pixels.offsetInBytes, pixels.lengthInBytes),
+      image.width,
+      image.height,
+    ));
   } catch (e) {
     appLogger.warn('Could not encode chat background: $e');
     return null;
   } finally {
     image?.dispose();
   }
+}
+
+Uint8List _encodeLossyWebP((Uint8List, int, int) rgba) {
+  final (pixels, width, height) = rgba;
+  return img.encodeWebP(
+    img.Image.fromBytes(
+      width: width,
+      height: height,
+      bytes: pixels.buffer,
+      bytesOffset: pixels.offsetInBytes,
+      numChannels: 4,
+    ),
+    lossless: false,
+    quality: ChatBackgroundService.webpQuality,
+  );
 }

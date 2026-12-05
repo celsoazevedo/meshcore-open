@@ -65,7 +65,7 @@ Tap **Create theme** (or **Edit** / **Customize a copy**) to open the editor. A 
 - **Accent**: buttons, highlights, and your own chat bubbles. A warning appears when the accent is hard to see on the background.
 - Colors can be chosen from swatches or entered as a hex color.
 - **Chat background**: none, a color, or a picture, with a fade slider. It is shown in chats that have no background of their own. Turn on **Use in every chat** to also replace backgrounds set on individual chats.
-- **Icons**: swap the Contacts, Channels, and Map tab icons, the send button, the Settings icon, and the Repeater, Room, and Sensor avatars. Tap an icon to choose another named icon or **Use a picture** from your gallery; **Use the default icon** resets it. Pictures are stored as lossless JPEG XL.
+- **Icons**: swap the Contacts, Channels, and Map tab icons, the send button, the Settings icon, and the Repeater, Room, and Sensor avatars. Tap an icon to choose another named icon or **Use a picture** from your gallery; **Use the default icon** resets it. Pictures are stored as lossless WebP.
 - **Map markers**: swap the map markers for chat nodes, repeaters, rooms, sensors, and your own position the same way.
 
 **Save and use** saves the theme and makes it active.
@@ -91,7 +91,9 @@ Each direct chat and channel can have its own background. Open the chat, then **
 
 Changes apply live behind the sheet and affect only that chat. If the active theme has **Use in every chat** on, the sheet says so, and the theme's background is shown until you turn that option off in the theme. Holiday themes include a background picture that appears in chats without their own background.
 
-Backgrounds are tied to the channel or contact, not the radio, so they follow the chat if you connect a different radio. Pictures are re-encoded as JPEG XL; on web they are kept in browser storage.
+Backgrounds are tied to the channel or contact, not the radio, so they follow the chat if you connect a different radio. Pictures are re-encoded as WebP; on web they are kept in browser storage.
+
+Pictures that earlier versions saved as JPEG XL (chat backgrounds, theme icon pictures, and pictures in theme codes and files) are converted to WebP when the app starts or when the theme is imported. The web app cannot read JPEG XL, so there such a picture shows as the default icon or no background.
 
 ## Holiday Message Animations
 

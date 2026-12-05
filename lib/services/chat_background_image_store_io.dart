@@ -8,7 +8,8 @@ import 'chat_background_image_store_base.dart';
 ChatBackgroundImageStore createChatBackgroundImageStore() =>
     _FileChatBackgroundImageStore();
 
-/// One JPEG XL file per picture under `<app support>/chat_backgrounds/`.
+/// One WebP file per picture under `<app support>/chat_backgrounds/`. Older
+/// versions saved JPEG XL (`.jxl`); those are read until converted.
 class _FileChatBackgroundImageStore implements ChatBackgroundImageStore {
   Directory? _dir;
 
@@ -21,8 +22,8 @@ class _FileChatBackgroundImageStore implements ChatBackgroundImageStore {
     return _dir = dir;
   }
 
-  Future<File> _file(String id) async =>
-      File('${(await _directory()).path}/$id.jxl');
+  Future<File> _file(String id, [String extension = 'webp']) async =>
+      File('${(await _directory()).path}/$id.$extension');
 
   @override
   Future<void> write(String id, Uint8List bytes) async {
@@ -30,19 +31,23 @@ class _FileChatBackgroundImageStore implements ChatBackgroundImageStore {
     final temp = File('${file.path}.tmp');
     await temp.writeAsBytes(bytes, flush: true);
     await temp.rename(file.path);
+    final legacy = await _file(id, 'jxl');
+    if (await legacy.exists()) await legacy.delete();
   }
 
   @override
   Future<Uint8List?> read(String id) async {
-    final file = await _file(id);
-    if (!await file.exists()) return null;
-    return file.readAsBytes();
+    for (final file in [await _file(id), await _file(id, 'jxl')]) {
+      if (await file.exists()) return file.readAsBytes();
+    }
+    return null;
   }
 
   @override
   Future<void> delete(String id) async {
-    final file = await _file(id);
-    if (await file.exists()) await file.delete();
+    for (final file in [await _file(id), await _file(id, 'jxl')]) {
+      if (await file.exists()) await file.delete();
+    }
   }
 
   @override
@@ -52,8 +57,8 @@ class _FileChatBackgroundImageStore implements ChatBackgroundImageStore {
         .listSync()
         .whereType<File>()
         .map((f) => f.uri.pathSegments.last)
-        .where((name) => name.endsWith('.jxl'))
-        .map((name) => name.substring(0, name.length - 4))
+        .where((name) => name.endsWith('.webp') || name.endsWith('.jxl'))
+        .map((name) => name.substring(0, name.lastIndexOf('.')))
         .toSet();
   }
 }

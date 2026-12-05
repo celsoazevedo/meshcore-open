@@ -3,7 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 
-import '../theme/theme_icons.dart' show isThemeAssetPath;
+import '../theme/theme_icons.dart' show themeAssetPath;
 import 'custom_theme.dart';
 
 /// Background drawn behind a chat's messages: a color or a picture.
@@ -25,7 +25,7 @@ class ChatBackground {
   /// has been written to the image store. Never persisted in settings.
   final Uint8List? inlineImage;
 
-  /// A JPEG XL picture bundled with the app (built-in themes).
+  /// A WebP picture bundled with the app (built-in themes).
   final String? asset;
 
   final double fade;
@@ -99,10 +99,8 @@ class ChatBackground {
         .toDouble();
     final color = parseHexColor(json['color']);
     if (color != null) return ChatBackground.color(color, fade: fade);
-    final asset = json['asset'];
-    if (isThemeAssetPath(asset)) {
-      return ChatBackground.asset(asset as String, fade: fade);
-    }
+    final asset = themeAssetPath(json['asset']);
+    if (asset != null) return ChatBackground.asset(asset, fade: fade);
     final imageId = json['image'];
     if (imageId is String && imageId.isNotEmpty) {
       return ChatBackground.image(imageId, fade: fade);

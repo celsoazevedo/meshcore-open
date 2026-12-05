@@ -1,14 +1,20 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:koni_jxl_flutter/koni_jxl_flutter.dart';
 import 'package:meshcore_open/connector/meshcore_protocol.dart';
 import 'package:meshcore_open/models/chat_background.dart';
 import 'package:meshcore_open/models/custom_theme.dart';
 import 'package:meshcore_open/theme/mesh_theme.dart';
 import 'package:meshcore_open/theme/theme_icons.dart';
 import 'package:meshcore_open/widgets/mesh_ui.dart';
+
+/// Whether [bytes] start with a WebP header.
+bool _isWebP(List<int> bytes) =>
+    String.fromCharCodes(bytes.take(4)) == 'RIFF' &&
+    String.fromCharCodes(bytes.skip(8).take(4)) == 'WEBP';
 
 /// Every bundled picture a holiday theme points at.
 List<String> _assetsOf(CustomTheme theme) => [
@@ -69,10 +75,7 @@ void main() {
       ),
     );
     final image = tester.widget<Image>(find.byType(Image));
-    expect(
-      image.image,
-      JxlImageProvider.asset(theme.icons['map_repeater']!.asset!),
-    );
+    expect(image.image, AssetImage(theme.icons['map_repeater']!.asset!));
     // Chat contacts keep their initials.
     expect(find.text('ZE'), findsOneWidget);
   });
@@ -82,9 +85,9 @@ void main() {
     expect(themePictureOf(const ThemeIconOverride.icon('park')), isNull);
     expect(
       themePictureOf(
-        const ThemeIconOverride.asset('assets/themes/halloween/map_chat.jxl'),
+        const ThemeIconOverride.asset('assets/themes/halloween/map_chat.webp'),
       ),
-      isA<JxlImageProvider>(),
+      const AssetImage('assets/themes/halloween/map_chat.webp'),
     );
   });
 
@@ -107,14 +110,14 @@ void main() {
     }
   });
 
-  test('every holiday picture is a bundled, declared JPEG XL file', () {
+  test('every holiday picture is a bundled, declared WebP file', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
     for (final theme in CustomTheme.holidayPresets) {
       for (final path in _assetsOf(theme)) {
-        expect(isThemeAssetPath(path), isTrue, reason: path);
+        expect(themeAssetPath(path), path, reason: path);
         final file = File(path);
         expect(file.existsSync(), isTrue, reason: path);
-        expect(looksLikeJxl(file.readAsBytesSync()), isTrue, reason: path);
+        expect(_isWebP(file.readAsBytesSync()), isTrue, reason: path);
         final dir = path.substring(0, path.lastIndexOf('/') + 1);
         expect(pubspec, contains('- $dir'), reason: 'pubspec lists $dir');
       }
@@ -124,17 +127,20 @@ void main() {
   testWidgets('holiday pictures decode, icons keep transparency', (
     tester,
   ) async {
+    Future<ui.Image> decode(String path) async {
+      final codec = await ui.instantiateImageCodec(
+        File(path).readAsBytesSync(),
+      );
+      return (await codec.getNextFrame()).image;
+    }
+
     await tester.runAsync(() async {
       for (final theme in CustomTheme.holidayPresets) {
-        final background = await decodeJxlToUiImage(
-          File(theme.chatBackground!.asset!).readAsBytesSync(),
-        );
+        final background = await decode(theme.chatBackground!.asset!);
         expect(background.height, greaterThan(background.width));
         background.dispose();
 
-        final icon = await decodeJxlToUiImage(
-          File(theme.icons['contacts']!.asset!).readAsBytesSync(),
-        );
+        final icon = await decode(theme.icons['contacts']!.asset!);
         final pixels = (await icon.toByteData())!;
         // Top-left corner lies outside the round badge.
         expect(pixels.getUint8(3), 0, reason: theme.name);
@@ -151,6 +157,20 @@ void main() {
     expect(copy.icons, theme.icons);
   });
 
+  test('themes from older versions point at the WebP files', () {
+    final theme = CustomTheme.holidayPresets.first;
+    final legacyCode = theme.toShareCode().replaceAll('.webp', '.jxl');
+    expect(legacyCode, contains('/background.jxl'));
+    final copy = CustomTheme.fromShareCode(legacyCode, newId: 'x')!;
+    expect(copy.chatBackground!.asset, endsWith('/background.webp'));
+    expect(copy.chatBackground, theme.chatBackground);
+    expect(copy.icons, theme.icons);
+    final saved = jsonDecode(
+      jsonEncode(theme.toJson()).replaceAll('.webp', '.jxl'),
+    );
+    expect(CustomTheme.fromJson(saved), theme);
+  });
+
   test('shared codes cannot point outside the theme assets', () {
     for (final bad in [
       'assets/images/logo.png',
@@ -158,7 +178,7 @@ void main() {
       'assets/themes/halloween/background.png',
       '/etc/passwd',
     ]) {
-      expect(isThemeAssetPath(bad), isFalse, reason: bad);
+      expect(themeAssetPath(bad), isNull, reason: bad);
       expect(ThemeIconOverride.fromJson({'asset': bad}), isNull);
       expect(ChatBackground.fromJson({'asset': bad}), isNull);
     }

@@ -1,7 +1,8 @@
-import 'dart:typed_data';
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:koni_jxl_flutter/koni_jxl_flutter.dart';
 import 'package:meshcore_open/models/chat_background.dart';
@@ -10,6 +11,7 @@ import 'package:meshcore_open/services/app_settings_service.dart';
 import 'package:meshcore_open/services/chat_background_image_store.dart';
 import 'package:meshcore_open/services/chat_background_service.dart';
 import 'package:meshcore_open/storage/prefs_manager.dart';
+import 'package:meshcore_open/theme/theme_icons.dart';
 import 'package:meshcore_open/widgets/chat_background.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -27,16 +29,41 @@ CustomTheme _theme({ChatBackground? background, bool everywhere = false}) =>
       chatBackgroundEverywhere: everywhere,
     );
 
-Future<Uint8List> _pngBytes(int width, int height) async {
+Future<ui.Image> _image(int width, int height) {
   final recorder = ui.PictureRecorder();
   ui.Canvas(recorder).drawRect(
     ui.Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
     ui.Paint()..color = const Color(0xFF3366CC),
   );
-  final image = await recorder.endRecording().toImage(width, height);
+  return recorder.endRecording().toImage(width, height);
+}
+
+Future<Uint8List> _pngBytes(int width, int height) async {
+  final image = await _image(width, height);
   final data = await image.toByteData(format: ui.ImageByteFormat.png);
   image.dispose();
   return data!.buffer.asUint8List();
+}
+
+/// Pictures as older versions saved them.
+Future<Uint8List> _jxlPhoto() async =>
+    encodeJxlLossyFromUiImage(await _image(64, 48));
+Future<Uint8List> _jxlIcon() async =>
+    encodeJxlFromUiImage(await _image(32, 32));
+
+/// Bytes that look like JPEG XL but do not decode.
+final _brokenJxl = Uint8List.fromList([0xFF, 0x0A, 1, 2, 3, 4]);
+
+bool _isWebP(Uint8List bytes) =>
+    String.fromCharCodes(bytes.sublist(0, 4)) == 'RIFF' &&
+    String.fromCharCodes(bytes.sublist(8, 12)) == 'WEBP';
+
+Future<Size> _sizeOf(Uint8List bytes) async {
+  final codec = await ui.instantiateImageCodec(bytes);
+  final image = (await codec.getNextFrame()).image;
+  final size = Size(image.width.toDouble(), image.height.toDouble());
+  image.dispose();
+  return size;
 }
 
 void main() {
@@ -165,19 +192,14 @@ void main() {
   });
 
   group('pictures', () {
-    testWidgets('are shrunk and stored as JPEG XL', (tester) async {
+    testWidgets('are shrunk and stored as WebP', (tester) async {
       final id = await tester.runAsync(() async {
         return service.addImage(await _pngBytes(1600, 800));
       });
       expect(id, isNotNull);
       final stored = images.images[id]!;
-      expect(looksLikeJxl(stored), isTrue);
-      final size = await tester.runAsync(() async {
-        final image = await decodeJxlToUiImage(stored);
-        final s = Size(image.width.toDouble(), image.height.toDouble());
-        image.dispose();
-        return s;
-      });
+      expect(_isWebP(stored), isTrue);
+      final size = await tester.runAsync(() => _sizeOf(stored));
       expect(size, const Size(1080, 540));
 
       expect(
@@ -228,6 +250,136 @@ void main() {
         expect(images.images.keys, unorderedEquals([kept, themed]));
         expect(images.images.containsKey(orphan), isFalse);
       });
+    });
+  });
+
+  group('JPEG XL pictures from older versions', () {
+    testWidgets('stored backgrounds become WebP under the same ID', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        images.images['old'] = await _jxlPhoto();
+      });
+      await service.setChatBackground(
+        'contact:a',
+        const ChatBackground.image('old'),
+      );
+      await tester.runAsync(service.convertJpegXlPictures);
+      final stored = images.images['old']!;
+      expect(_isWebP(stored), isTrue);
+      expect(await tester.runAsync(() => _sizeOf(stored)), const Size(64, 48));
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: service,
+          child: const MaterialApp(
+            home: ChatBackdrop(chatKey: 'contact:a', child: Text('hi')),
+          ),
+        ),
+      );
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump();
+      final image = tester.widget<Image>(find.byType(Image));
+      expect(image.image, isA<MemoryImage>());
+      expect((image.image as MemoryImage).bytes, stored);
+    });
+
+    testWidgets('theme icon pictures in saved themes become WebP', (
+      tester,
+    ) async {
+      final jxl = (await tester.runAsync(_jxlIcon))!;
+      await settings.saveCustomTheme(
+        _theme().copyWith(
+          icons: {
+            'send': ThemeIconOverride.image(jxl),
+            'map': const ThemeIconOverride.icon('park'),
+          },
+        ),
+      );
+      await tester.runAsync(service.convertJpegXlPictures);
+      final icons = settings.settings.customThemes.single.icons;
+      expect(_isWebP(icons['send']!.imageBytes!), isTrue);
+      expect(icons['map']!.icon, 'park');
+      expect(
+        await tester.runAsync(() => _sizeOf(icons['send']!.imageBytes!)),
+        const Size(32, 32),
+      );
+    });
+
+    testWidgets('imported themes have their pictures converted', (
+      tester,
+    ) async {
+      final (photo, icon) = (await tester.runAsync(
+        () async => (await _jxlPhoto(), await _jxlIcon()),
+      ))!;
+      final code = _theme()
+          .copyWith(
+            icons: {'send': ThemeIconOverride.image(icon)},
+            chatBackground: const ChatBackground.image(
+              'x',
+            ).withInlineImage(photo),
+          )
+          .toShareCode();
+      final received = CustomTheme.fromShareCode(code, newId: 'new')!;
+      final stored = (await tester.runAsync(
+        () => service.storeThemeImages(received),
+      ))!;
+      expect(_isWebP(stored.icons['send']!.imageBytes!), isTrue);
+      expect(_isWebP(images.images[stored.chatBackground!.imageId]!), isTrue);
+    });
+
+    testWidgets('a picture that fails to convert is kept', (tester) async {
+      images.images['bad'] = _brokenJxl;
+      final theme = _theme().copyWith(
+        icons: {'send': ThemeIconOverride.image(_brokenJxl)},
+      );
+      await settings.saveCustomTheme(theme);
+      await tester.runAsync(service.convertJpegXlPictures);
+      expect(images.images['bad'], _brokenJxl);
+      expect(settings.settings.customThemes.single, theme);
+      final imported = (await tester.runAsync(
+        () => service.storeThemeImages(theme),
+      ))!;
+      expect(imported.icons, theme.icons);
+    });
+  });
+
+  group('file store', () {
+    late Directory dir;
+
+    setUp(() {
+      dir = Directory.systemTemp.createTempSync('chat_bg_store_test');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('plugins.flutter.io/path_provider'),
+            (call) async => dir.path,
+          );
+    });
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('plugins.flutter.io/path_provider'),
+            null,
+          );
+      dir.deleteSync(recursive: true);
+    });
+
+    test('reads JPEG XL files of older versions until replaced', () async {
+      final legacy = File('${dir.path}/chat_backgrounds/old.jxl')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync([1, 2, 3]);
+      final store = createChatBackgroundImageStore();
+      expect(await store.listIds(), {'old'});
+      expect(await store.read('old'), [1, 2, 3]);
+
+      await store.write('old', Uint8List.fromList([4, 5]));
+      expect(legacy.existsSync(), isFalse);
+      expect(await store.read('old'), [4, 5]);
+      expect(await store.listIds(), {'old'});
+
+      await store.delete('old');
+      expect(await store.listIds(), isEmpty);
     });
   });
 
