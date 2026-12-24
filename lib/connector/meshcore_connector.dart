@@ -1795,8 +1795,9 @@ class MeshCoreConnector extends ChangeNotifier {
 
   int getUnreadCountForContactKey(String contactKeyHex) {
     if (!_unreadStateLoaded) return 0;
-    if (!_shouldTrackUnreadForContactKey(contactKeyHex)) return 0;
-    return _contactUnreadCount[contactKeyHex] ?? 0;
+    final count = _contactUnreadCount[contactKeyHex] ?? 0;
+    if (count == 0) return 0;
+    return _shouldTrackUnreadForContactKey(contactKeyHex) ? count : 0;
   }
 
   int getUnreadCountForChannel(Channel channel) {

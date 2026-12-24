@@ -15,6 +15,7 @@ import '../services/notification_service.dart';
 import '../utils/platform_info.dart';
 import '../widgets/adaptive_app_bar_title.dart';
 import '../widgets/image_codec_models_section.dart';
+import '../widgets/chat_list/list_style_sheet.dart';
 import '../widgets/confirm_clear_dialog.dart';
 import '../widgets/cyr2lat_profile_dialog.dart';
 import '../widgets/language_picker_sheet.dart';
@@ -267,6 +268,20 @@ class AppSettingsScreen extends StatelessWidget {
             settingsService.settings.batteryStyle,
           ),
           onTap: () => showBatteryStyleSheet(context),
+        ),
+        const Divider(height: 1, indent: 16),
+        MeshNavTile(
+          icon: Icons.view_agenda_outlined,
+          title: context.l10n.listStyle_title,
+          subtitle: [
+            if (settingsService.settings.chatMode)
+              context.l10n.listStyle_chatMode,
+            chatListStyleLabel(
+              context.l10n,
+              settingsService.settings.effectiveListStyle,
+            ),
+          ].join(', '),
+          onTap: () => showListStyleSheet(context),
         ),
         const Divider(height: 1, indent: 16),
         MeshNavTile(

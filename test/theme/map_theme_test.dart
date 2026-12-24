@@ -8,6 +8,7 @@ import 'package:meshcore_open/storage/prefs_manager.dart';
 import 'package:meshcore_open/theme/mesh_theme.dart';
 import 'package:meshcore_open/widgets/quick_switch_bar.dart';
 import 'package:meshcore_open/l10n/app_localizations.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -87,15 +88,18 @@ void main() {
   testWidgets('map tab bar follows a custom theme', (tester) async {
     Future<Color?> panelColor(ThemeData theme) async {
       await tester.pumpWidget(
-        MaterialApp(
-          theme: theme,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: QuickSwitchBar(
-              selectedIndex: 2,
-              onDestinationSelected: (_) {},
-              highContrast: true,
+        ChangeNotifierProvider(
+          create: (_) => AppSettingsService(),
+          child: MaterialApp(
+            theme: theme,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: QuickSwitchBar(
+                selectedIndex: 2,
+                onDestinationSelected: (_) {},
+                highContrast: true,
+              ),
             ),
           ),
         ),

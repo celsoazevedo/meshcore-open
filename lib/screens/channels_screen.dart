@@ -17,14 +17,25 @@ import '../services/mcoimg/mcoimg_transport.dart';
 import '../services/message_filter/message_filter_service.dart';
 import '../services/notification_service.dart';
 import '../services/ui_view_state_service.dart';
+import '../models/app_settings.dart';
 import '../models/channel.dart';
+import '../models/contact.dart';
+import '../models/contact_group.dart';
 import '../models/community.dart';
+import '../connector/meshcore_protocol.dart';
 import '../storage/community_store.dart';
+import '../storage/contact_group_store.dart';
 import '../theme/mesh_theme.dart';
+import '../utils/contact_search.dart';
 import '../utils/fuzzy_search.dart';
 import '../utils/radio_guard.dart';
 import '../utils/route_transitions.dart';
 import '../widgets/channel_notification_mode_sheet.dart';
+import '../widgets/chat_list/chat_folder.dart';
+import '../widgets/chat_list/chat_list_entries.dart';
+import '../widgets/chat_list/chat_list_entry.dart';
+import '../widgets/chat_list/list_style_sheet.dart';
+import '../widgets/chat_list/styled_chat_list.dart';
 import '../widgets/confirm_clear_dialog.dart';
 import '../widgets/connect_sheet.dart';
 import '../widgets/list_filter_widget.dart';
@@ -42,9 +53,11 @@ import '../helpers/gif_helper.dart';
 import '../helpers/hashtag_channel.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../helpers/utf8_length_limiter.dart';
+import 'add_contact_screen.dart';
 import 'bookmarks_screen.dart';
 import 'channel_chat_screen.dart';
 import 'community_qr_scanner_screen.dart';
+import 'contact_actions.dart';
 import 'contacts_screen.dart';
 import 'map_screen.dart';
 import '../review_mode/review_mode_banner.dart';
@@ -58,11 +71,12 @@ class ChannelsScreen extends StatefulWidget {
   State<ChannelsScreen> createState() => _ChannelsScreenState();
 }
 
-class _ChannelsScreenState extends State<ChannelsScreen> {
+class _ChannelsScreenState extends State<ChannelsScreen> with ContactActions {
   final TextEditingController _searchController = TextEditingController();
   final CommunityStore _communityStore = CommunityStore();
   final CommunityPskIndex _communityIndex = CommunityPskIndex();
   List<Community> _communities = [];
+  List<ContactGroup> _groups = [];
   Timer? _searchDebounce;
 
   @override
@@ -82,10 +96,15 @@ class _ChannelsScreenState extends State<ChannelsScreen> {
     final connector = context.read<MeshCoreConnector>();
     _communityStore.setPublicKeyHex = connector.storageKeyHex;
     final communities = await _communityStore.loadCommunities();
+    final groups = connector.storageKeyHex.isEmpty
+        ? const <ContactGroup>[]
+        : await (ContactGroupStore()..setPublicKeyHex = connector.storageKeyHex)
+              .loadGroups();
     if (mounted) {
       setState(() {
         _communities = communities;
         _communityIndex.initialize(communities);
+        _groups = groups;
       });
     }
   }
@@ -142,6 +161,8 @@ class _ChannelsScreenState extends State<ChannelsScreen> {
       _mcoimgStore = null;
     }
 
+    final settings = context.watch<AppSettingsService>().settings;
+    final chatMode = settings.chatMode;
     final readOnly = isRadioReadOnly(connector);
     final allowBack = !connector.isConnected;
 
@@ -149,7 +170,9 @@ class _ChannelsScreenState extends State<ChannelsScreen> {
       canPop: allowBack,
       child: Scaffold(
         appBar: AppBar(
-          title: AppBarTitle(context.l10n.channels_title),
+          title: AppBarTitle(
+            chatMode ? context.l10n.nav_chats : context.l10n.channels_title,
+          ),
           centerTitle: true,
           automaticallyImplyLeading: false,
           bottom: const SyncProgressAppBarBottom(),
@@ -185,6 +208,7 @@ class _ChannelsScreenState extends State<ChannelsScreen> {
                   ),
                   onTap: () => _markAllChannelsRead(connector),
                 ),
+                listStyleMenuItem(context, menuContext),
                 ...mainOverflowTrailingItems(context, menuContext),
               ],
               icon: const Icon(Icons.more_vert),
@@ -214,6 +238,21 @@ class _ChannelsScreenState extends State<ChannelsScreen> {
                   // of trapping the user behind an idle spinner.
                   if (waitingForFirstChannel) {
                     return const Center(child: CircularProgressIndicator());
+                  }
+
+                  final contactChats = chatMode
+                      ? _contactChats(connector)
+                      : const <Contact>[];
+                  if (settings.effectiveListStyle != ChatListStyle.original &&
+                      (channels.isNotEmpty || contactChats.isNotEmpty)) {
+                    return _buildStyledList(
+                      context,
+                      connector,
+                      viewState,
+                      settings,
+                      channels,
+                      contactChats,
+                    );
                   }
 
                   if (channels.isEmpty) {
@@ -326,15 +365,11 @@ class _ChannelsScreenState extends State<ChannelsScreen> {
                                 buildDefaultDragHandles: false,
                                 itemCount: filteredChannels.length,
                                 onReorderItem: (oldIndex, newIndex) {
-                                  final reordered = List<Channel>.from(
+                                  _reorder(
+                                    connector,
                                     filteredChannels,
-                                  );
-                                  final item = reordered.removeAt(oldIndex);
-                                  reordered.insert(newIndex, item);
-                                  unawaited(
-                                    connector.setChannelOrder(
-                                      reordered.map((c) => c.index).toList(),
-                                    ),
+                                    oldIndex,
+                                    newIndex,
                                   );
                                 },
                                 itemBuilder: (context, index) {
@@ -378,9 +413,13 @@ class _ChannelsScreenState extends State<ChannelsScreen> {
         floatingActionButton: readOnly
             ? null
             : FloatingActionButton(
-                onPressed: () => _showAddChannelDialog(context),
-                tooltip: context.l10n.channels_addChannel,
-                child: const Icon(Icons.add),
+                onPressed: () => chatMode
+                    ? _showNewChatSheet(context)
+                    : _showAddChannelDialog(context),
+                tooltip: chatMode
+                    ? context.l10n.chatList_newChat
+                    : context.l10n.channels_addChannel,
+                child: Icon(chatMode ? Icons.edit : Icons.add),
               ),
         bottomNavigationBar: SafeArea(
           top: false,
@@ -393,6 +432,380 @@ class _ChannelsScreenState extends State<ChannelsScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  void _openChannel(MeshCoreConnector connector, Channel channel) {
+    HapticFeedback.selectionClick();
+    final unread = connector.getUnreadCountForChannelIndex(channel.index);
+    connector.markChannelRead(channel.index);
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+            ChannelChatScreen(channel: channel, initialUnreadCount: unread),
+      ),
+    );
+  }
+
+  void _reorder(
+    MeshCoreConnector connector,
+    List<Channel> channels,
+    int oldIndex,
+    int newIndex,
+  ) {
+    final reordered = List<Channel>.from(channels);
+    final item = reordered.removeAt(oldIndex);
+    reordered.insert(newIndex, item);
+    unawaited(
+      connector.setChannelOrder(reordered.map((c) => c.index).toList()),
+    );
+  }
+
+  /// People and rooms with a conversation, for Chats.
+  List<Contact> _contactChats(MeshCoreConnector connector) => [
+    for (final contact in connector.contacts)
+      if (contact.type != advTypeRepeater &&
+          (connector.getMessages(contact).isNotEmpty ||
+              connector.getUnreadCountForContact(contact) > 0))
+        contact,
+  ];
+
+  int _unreadOf(MeshCoreConnector connector, Object? item) => item is Contact
+      ? connector.getUnreadCountForContact(item)
+      : connector.getUnreadCountForChannel(item as Channel);
+
+  List<ChatFolder<Object?>> _folders(
+    MeshCoreConnector connector,
+    List<Object> items, {
+    required bool chatMode,
+  }) {
+    final l10n = context.l10n;
+    ChannelType? typeOf(Object? item) =>
+        item is Channel ? Channel.getChannelType(item, _communityIndex) : null;
+    bool isRoom(Object? item) => item is Contact && item.type == advTypeRoom;
+    final folders = <ChatFolder<Object?>>[
+      ChatFolder(
+        key: chatFolderAll,
+        label: l10n.listFilter_all,
+        icon: Icons.inbox,
+        contains: (_) => true,
+      ),
+      if (chatMode) ...[
+        ChatFolder(
+          key: 'direct',
+          label: l10n.chatList_folderDirect,
+          icon: Icons.person,
+          contains: (item) => item is Contact && !isRoom(item),
+        ),
+        ChatFolder(
+          key: 'channels',
+          label: l10n.channels_title,
+          icon: Icons.tag,
+          contains: (item) => item is Channel,
+        ),
+        ChatFolder(
+          key: 'rooms',
+          label: l10n.chatList_folderRooms,
+          icon: Icons.meeting_room,
+          contains: isRoom,
+        ),
+        for (final folder in contactGroupFolders(_groups))
+          if (items.any(folder.contains)) folder,
+      ] else ...[
+        ChatFolder(
+          key: 'private',
+          label: l10n.channels_private,
+          icon: Icons.lock,
+          contains: (item) => typeOf(item) == ChannelType.private,
+        ),
+        ChatFolder(
+          key: 'hashtag',
+          label: l10n.channels_hashtag,
+          icon: Icons.tag,
+          contains: (item) =>
+              typeOf(item) == ChannelType.hashtag ||
+              typeOf(item) == ChannelType.public,
+        ),
+        for (final community in _communities)
+          ChatFolder(
+            key: 'community:${community.id}',
+            label: community.name,
+            icon: Icons.groups,
+            contains: (item) =>
+                item is Channel &&
+                _communityIndex.getCommunityForChannel(item)?.id ==
+                    community.id,
+          ),
+      ],
+    ];
+    final unread = {
+      for (final item in items)
+        if (_unreadOf(connector, item) case final n when n > 0) item: n,
+    };
+    return [
+      for (final folder in folders)
+        folder.withUnread(
+          unread.entries.fold(
+            0,
+            (sum, e) => folder.contains(e.key) ? sum + e.value : sum,
+          ),
+        ),
+    ];
+  }
+
+  /// Channels, people and rooms that match the search, in the Chats order.
+  List<Object> _sortedChats(
+    MeshCoreConnector connector,
+    UiViewStateService viewState,
+    List<Object> items,
+  ) {
+    final query = viewState.channelsSearchText;
+    final epoch = DateTime(1970);
+    String nameOf(Object item) =>
+        (item is Contact ? item.name : _normalizeChannelName(item as Channel))
+            .toLowerCase();
+    DateTime latestOf(Object item) {
+      if (item is Contact) {
+        return connector.getMessages(item).lastOrNull?.receivedAt ?? epoch;
+      }
+      return _latestIn(connector, item as Channel);
+    }
+
+    final rows = [
+      for (final item in items)
+        if (query.isEmpty ||
+            (item is Contact
+                ? matchesContactQuery(item, query)
+                : fuzzyMatch(
+                        nameOf(item),
+                        query,
+                        typos: true,
+                        loosest: FuzzyRank.typo,
+                      ) !=
+                      null))
+          (
+            item: item,
+            name: nameOf(item),
+            latest: latestOf(item),
+            unread: _unreadOf(connector, item),
+          ),
+    ];
+    rows.sort((a, b) {
+      final order = switch (viewState.chatsSortOption) {
+        ChannelSortOption.unread => b.unread.compareTo(a.unread),
+        ChannelSortOption.name => 0,
+        ChannelSortOption.manual ||
+        ChannelSortOption.latestMessages => b.latest.compareTo(a.latest),
+      };
+      return order != 0 ? order : a.name.compareTo(b.name);
+    });
+    return [for (final row in rows) row.item];
+  }
+
+  Widget _buildStyledList(
+    BuildContext context,
+    MeshCoreConnector connector,
+    UiViewStateService viewState,
+    AppSettings settings,
+    List<Channel> channels,
+    List<Contact> contactChats,
+  ) {
+    final l10n = context.l10n;
+    final chatMode = settings.chatMode;
+    final page = chatMode ? 'chats' : 'channels';
+    final all = <Object>[...channels, ...contactChats];
+    final folders = _folders(connector, all, chatMode: chatMode);
+    final saved = viewState.listFolder(page);
+    final folder = folders.firstWhere(
+      (f) => f.key == saved,
+      orElse: () => folders.first,
+    );
+    final sorted = chatMode
+        ? _sortedChats(connector, viewState, all)
+        : _filterAndSortChannels(channels, connector, viewState);
+    final shown = sorted.where(folder.contains).toList();
+    final canReorder =
+        !chatMode &&
+        viewState.channelsSortOption == ChannelSortOption.manual &&
+        viewState.channelsSearchText.isEmpty &&
+        folder.key == chatFolderAll;
+
+    return StyledChatList(
+      // A new page, so the header's search state does not carry over.
+      key: ValueKey(page),
+      style: settings.effectiveListStyle,
+      folders: folders,
+      folder: folder.key,
+      onFolder: (key) => viewState.setListFolder(page, key),
+      searchController: _searchController,
+      searchHint: chatMode
+          ? l10n.chatList_search
+          : l10n.channels_searchChannels,
+      onSearch: viewState.setChannelsSearchText,
+      sortMenu: chatMode
+          ? _buildChatsSortMenu(viewState)
+          : _buildFilterButton(viewState),
+      itemCount: shown.length,
+      entryAt: (index) {
+        final item = shown[index];
+        return item is Contact
+            ? contactListEntry(
+                context,
+                connector,
+                item,
+                asChat: true,
+                imperial: settings.unitSystem == UnitSystem.imperial,
+                onTap: () => openContactChat(this.context, item),
+                onLongPress: () =>
+                    showContactOptions(this.context, connector, item),
+              )
+            : _channelEntry(context, connector, item as Channel);
+      },
+      emptyTitle: chatMode
+          ? l10n.chat_noMessages
+          : l10n.channels_noChannelsFound,
+      onReorder: canReorder
+          ? (oldIndex, newIndex) =>
+                _reorder(connector, shown.cast<Channel>(), oldIndex, newIndex)
+          : null,
+    );
+  }
+
+  ChatListEntry _channelEntry(
+    BuildContext context,
+    MeshCoreConnector connector,
+    Channel channel,
+  ) {
+    final l10n = context.l10n;
+    final settings = context.read<AppSettingsService>();
+    final mode = settings.getChannelNotificationMode(channel.muteKey);
+    final (icon, color) = channelTypeVisual(
+      Channel.getChannelType(channel, _communityIndex),
+    );
+    final name = channel.name.isEmpty
+        ? l10n.channels_channelIndex(channel.index)
+        : channel.name;
+    final last = connector.latestVisibleChannelMessage(channel);
+    final image = _latestImage(connector, channel);
+    final imageIsLatest =
+        image != null &&
+        (last == null || image.receivedAt.isAfter(last.receivedAt));
+    final time = imageIsLatest ? image.timestamp : last?.timestamp;
+    final today = channelMessagesToday(connector, channel);
+    return ChatListEntry(
+      key: 'channel_${channel.index}',
+      name: name,
+      avatar: ChatListAvatar(
+        name: name,
+        color: color,
+        icon: icon,
+        number: channel.index,
+      ),
+      unread: connector.getUnreadCountForChannel(channel),
+      muted: mode == ChannelNotificationMode.muted,
+      // No mode icon in a browser that cannot notify.
+      modeIcon:
+          mode == ChannelNotificationMode.all ||
+              !NotificationService().isSupported
+          ? null
+          : channelNotificationModeIcon(mode),
+      time: time == null ? '' : chatListTime(context, time),
+      message: imageIsLatest
+          ? ChatListMessage(
+              sender: image.isOutgoing ? null : image.senderName,
+              text: l10n.mcoimg_imagePreview,
+            )
+          : last == null
+          ? null
+          : channelListMessage(l10n, Theme.of(context).colorScheme, last),
+      facts: [
+        (Icons.tag, l10n.channels_indexChip(channel.index)),
+        if (connector.hasChannelRegion(channel.index))
+          (Icons.landscape_outlined, connector.getChannelRegion(channel.index))
+        else if (connector.isChannelExplicitlyUnscoped(channel.index) &&
+            connector.supportsExplicitUnscopedFlood)
+          (Icons.landscape_outlined, l10n.channels_regionNotSet),
+        if (today > 0) (Icons.bar_chart, l10n.chatList_messagesToday(today)),
+      ],
+      onTap: () => _openChannel(connector, channel),
+      onLongPress: () => _showChannelActions(this.context, connector, channel),
+    );
+  }
+
+  Widget _buildChatsSortMenu(UiViewStateService viewState) {
+    final l10n = context.l10n;
+    return SortFilterMenu<ChannelSortOption>(
+      tooltip: l10n.listFilter_tooltip,
+      sections: [
+        SortFilterMenuSection(
+          title: l10n.channels_sortBy,
+          options: [
+            for (final (option, label) in [
+              (
+                ChannelSortOption.latestMessages,
+                l10n.channels_sortLatestMessages,
+              ),
+              (ChannelSortOption.unread, l10n.channels_sortUnread),
+              (ChannelSortOption.name, l10n.channels_sortAZ),
+            ])
+              SortFilterMenuOption(
+                value: option,
+                label: label,
+                checked: viewState.chatsSortOption == option,
+              ),
+          ],
+        ),
+      ],
+      onSelected: viewState.setChatsSortOption,
+    );
+  }
+
+  void _showNewChatSheet(BuildContext context) {
+    final l10n = context.l10n;
+    showMeshSheet<void>(
+      context,
+      builder: (sheetContext) {
+        Widget option(IconData icon, String label, VoidCallback onTap) =>
+            ListTile(
+              minTileHeight: 56,
+              leading: Icon(icon),
+              title: Text(label),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                onTap();
+              },
+            );
+        return SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              BottomSheetHeader(title: l10n.chatList_newChat),
+              option(Icons.person, l10n.chatList_newChatMessage, () {
+                this.context.read<UiViewStateService>().setListFolder(
+                  'contacts',
+                  'people',
+                );
+                _handleQuickSwitch(0, this.context);
+              }),
+              option(
+                Icons.tag,
+                l10n.channels_addChannel,
+                () => _showAddChannelDialog(this.context),
+              ),
+              option(
+                Icons.person_add,
+                l10n.addContact_title,
+                () => Navigator.push(
+                  this.context,
+                  MaterialPageRoute(builder: (_) => const AddContactScreen()),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -491,20 +904,7 @@ class _ChannelsScreenState extends State<ChannelsScreen> {
         key: ValueKey('channel_${channel.index}'),
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        onTap: () {
-          HapticFeedback.selectionClick();
-          final unread = connector.getUnreadCountForChannelIndex(channel.index);
-          connector.markChannelRead(channel.index);
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => ChannelChatScreen(
-                channel: channel,
-                initialUnreadCount: unread,
-              ),
-            ),
-          );
-        },
+        onTap: () => _openChannel(connector, channel),
         onLongPress: () =>
             _showChannelActions(this.context, connector, channel),
         onSecondaryTap: PlatformInfo.usesDesktopInput
@@ -907,19 +1307,11 @@ class _ChannelsScreenState extends State<ChannelsScreen> {
     // Looked up once per channel: the lookup can scan back through filtered
     // messages, and the comparator runs O(n log n) times. A binary image
     // counts as the channel's latest message too.
-    final epoch = DateTime(1970);
-    DateTime latestFor(Channel channel) {
-      final text =
-          connector.latestVisibleChannelMessage(channel)?.receivedAt ?? epoch;
-      final image = _latestImage(connector, channel)?.receivedAt ?? epoch;
-      return image.isAfter(text) ? image : text;
-    }
-
     final latest =
         viewState.channelsSortOption == ChannelSortOption.latestMessages
         ? <Channel, DateTime>{
             for (final entry in filtered)
-              entry.channel: latestFor(entry.channel),
+              entry.channel: _latestIn(connector, entry.channel),
           }
         : const <Channel, DateTime>{};
 
@@ -973,6 +1365,15 @@ class _ChannelsScreenState extends State<ChannelsScreen> {
     }
 
     return [for (final entry in filtered) entry.channel];
+  }
+
+  /// When the newest message or image of [channel] arrived.
+  DateTime _latestIn(MeshCoreConnector connector, Channel channel) {
+    final epoch = DateTime(1970);
+    final text =
+        connector.latestVisibleChannelMessage(channel)?.receivedAt ?? epoch;
+    final image = _latestImage(connector, channel)?.receivedAt ?? epoch;
+    return image.isAfter(text) ? image : text;
   }
 
   String _normalizeChannelName(Channel channel) {

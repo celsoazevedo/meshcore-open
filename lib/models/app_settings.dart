@@ -8,6 +8,9 @@ enum UnitSystem { metric, imperial }
 /// How the main app bar's status pill draws the radio's battery.
 enum BatteryStyle { wide, upright, number, ring, dotRing, filledPill }
 
+/// How Contacts, Channels and Chats draw their lists.
+enum ChatListStyle { original, airy, balanced, facts, compact, full }
+
 String normalizeIpfsGateway(String value) {
   var gateway = value.trim();
   if (gateway.isEmpty) return gateway;
@@ -191,6 +194,10 @@ class AppSettings {
   final Map<String, int> batteryFullMvByDeviceId;
   final UnitSystem unitSystem;
   final BatteryStyle batteryStyle;
+
+  /// Puts direct chats, rooms and channels in one Chats tab.
+  final bool chatMode;
+  final ChatListStyle listStyle;
   final Map<String, ChannelNotificationMode> channelNotificationModes;
 
   /// Default for chess cards in a channel chat. A channel can override it.
@@ -352,6 +359,8 @@ class AppSettings {
     Map<String, int>? batteryFullMvByDeviceId,
     this.unitSystem = UnitSystem.metric,
     this.batteryStyle = BatteryStyle.upright,
+    this.chatMode = false,
+    this.listStyle = ChatListStyle.original,
     Map<String, ChannelNotificationMode>? channelNotificationModes,
     this.showChannelGameNotices = true,
     Map<String, bool>? channelGameNoticeOverrides,
@@ -409,6 +418,13 @@ class AppSettings {
     if (storageId == null) return showChannelGameNotices;
     return channelGameNoticeOverrides[storageId] ?? showChannelGameNotices;
   }
+
+  /// [listStyle], with Balanced for the original in Chat mode, which has no
+  /// original page.
+  ChatListStyle get effectiveListStyle =>
+      chatMode && listStyle == ChatListStyle.original
+      ? ChatListStyle.balanced
+      : listStyle;
 
   Map<String, dynamic> toJson() {
     return {
@@ -468,6 +484,8 @@ class AppSettings {
       'battery_full_mv_by_device_id': batteryFullMvByDeviceId,
       'unit_system': unitSystem.value,
       'battery_style': batteryStyle.name,
+      'chat_mode': chatMode,
+      'list_style': listStyle.name,
       // Written for older builds that only read the muted set.
       'muted_channels': [
         for (final entry in channelNotificationModes.entries)
@@ -653,6 +671,10 @@ class AppSettings {
       batteryStyle:
           BatteryStyle.values.asNameMap()[json['battery_style']] ??
           BatteryStyle.upright,
+      chatMode: json['chat_mode'] as bool? ?? false,
+      listStyle:
+          ChatListStyle.values.asNameMap()[json['list_style']] ??
+          ChatListStyle.original,
       channelNotificationModes: parseChannelNotificationModes(json),
       showChannelGameNotices:
           json['show_channel_game_notices'] as bool? ?? true,
@@ -809,6 +831,8 @@ class AppSettings {
     Map<String, int>? batteryFullMvByDeviceId,
     UnitSystem? unitSystem,
     BatteryStyle? batteryStyle,
+    bool? chatMode,
+    ChatListStyle? listStyle,
     Map<String, ChannelNotificationMode>? channelNotificationModes,
     bool? showChannelGameNotices,
     Map<String, bool>? channelGameNoticeOverrides,
@@ -926,6 +950,8 @@ class AppSettings {
           batteryFullMvByDeviceId ?? this.batteryFullMvByDeviceId,
       unitSystem: unitSystem ?? this.unitSystem,
       batteryStyle: batteryStyle ?? this.batteryStyle,
+      chatMode: chatMode ?? this.chatMode,
+      listStyle: listStyle ?? this.listStyle,
       channelNotificationModes:
           channelNotificationModes ?? this.channelNotificationModes,
       showChannelGameNotices:

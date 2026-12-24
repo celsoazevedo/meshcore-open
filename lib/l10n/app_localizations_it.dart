@@ -1392,6 +1392,88 @@ class AppLocalizationsIt extends AppLocalizations {
       'No repeaters heard directly in the last 30 minutes';
 
   @override
+  String get nav_chats => 'Chats';
+
+  @override
+  String get listStyle_title => 'List Style';
+
+  @override
+  String get listStyle_chatMode => 'Chat Mode';
+
+  @override
+  String get listStyle_chatModeSubtitle =>
+      'Direct chats, rooms and channels together in one Chats tab';
+
+  @override
+  String get listStyle_original => 'Original';
+
+  @override
+  String get listStyle_originalSubtitle => 'The cards the app always had';
+
+  @override
+  String get listStyle_airy => 'Airy';
+
+  @override
+  String get listStyle_airySubtitle =>
+      'Big rows with only the name and message';
+
+  @override
+  String get listStyle_balanced => 'Balanced';
+
+  @override
+  String get listStyle_balancedSubtitle => 'Two clean lines and folder tabs';
+
+  @override
+  String get listStyle_facts => 'Facts';
+
+  @override
+  String get listStyle_factsSubtitle =>
+      'A third line with route, distance or region';
+
+  @override
+  String get listStyle_compact => 'Compact';
+
+  @override
+  String get listStyle_compactSubtitle => 'One line per chat';
+
+  @override
+  String get listStyle_full => 'Full';
+
+  @override
+  String get listStyle_fullSubtitle => 'Two tight lines with every detail';
+
+  @override
+  String chatList_heardAgo(String time) {
+    return 'Heard $time ago';
+  }
+
+  @override
+  String chatList_messagesToday(int count) {
+    return '$count today';
+  }
+
+  @override
+  String get chatList_folderDirect => 'Direct';
+
+  @override
+  String get chatList_folderPeople => 'People';
+
+  @override
+  String get chatList_folderRooms => 'Rooms';
+
+  @override
+  String get chatList_folderSensors => 'Sensors';
+
+  @override
+  String get chatList_search => 'Search';
+
+  @override
+  String get chatList_newChat => 'New chat';
+
+  @override
+  String get chatList_newChatMessage => 'Message a contact';
+
+  @override
   String get appSettings_language => 'Lingua';
 
   @override

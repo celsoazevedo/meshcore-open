@@ -555,6 +555,14 @@ class AppSettingsService extends ChangeNotifier {
     await updateSettings(_settings.copyWith(batteryStyle: value));
   }
 
+  Future<void> setChatMode(bool value) async {
+    await updateSettings(_settings.copyWith(chatMode: value));
+  }
+
+  Future<void> setListStyle(ChatListStyle value) async {
+    await updateSettings(_settings.copyWith(listStyle: value));
+  }
+
   ChannelNotificationMode getChannelNotificationMode(String channelName) {
     return _settings.channelNotificationModes[channelName] ??
         ChannelNotificationMode.all;

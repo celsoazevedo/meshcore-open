@@ -22,6 +22,8 @@ class UiViewStateService extends ChangeNotifier {
   static const _keyChannelsSortOption = 'ui_channels_sort_option';
   static const _keyChannelsSortIndexLegacy = 'ui_channels_sort_index';
   static const _keyMapSource = 'ui_map_source';
+  static const _keyChatsSortOption = 'ui_chats_sort_option';
+  static const _keyFolderPrefix = 'ui_list_folder_';
 
   String _contactsSelectedGroupName = contactsAllGroupsValue;
   String _contactsSearchText = '';
@@ -32,6 +34,7 @@ class UiViewStateService extends ChangeNotifier {
 
   String _channelsSearchText = '';
   ChannelSortOption _channelsSortOption = ChannelSortOption.manual;
+  ChannelSortOption _chatsSortOption = ChannelSortOption.latestMessages;
   MapSourceOption _mapSource = MapSourceOption.local;
 
   final MapPathTraceDraft mapPathTrace = MapPathTraceDraft();
@@ -44,6 +47,7 @@ class UiViewStateService extends ChangeNotifier {
   ContactTypeFilter get contactsTypeFilter => _contactsTypeFilter;
   String get channelsSearchText => _channelsSearchText;
   ChannelSortOption get channelsSortOption => _channelsSortOption;
+  ChannelSortOption get chatsSortOption => _chatsSortOption;
   MapSourceOption get mapSource => _mapSource;
 
   Future<void> initialize() async {
@@ -80,6 +84,12 @@ class UiViewStateService extends ChangeNotifier {
         orElse: () => MapSourceOption.local,
       );
     }
+
+    _chatsSortOption =
+        ChannelSortOption.values.asNameMap()[prefs.getString(
+          _keyChatsSortOption,
+        )] ??
+        ChannelSortOption.latestMessages;
 
     final channelSortStr = prefs.getString(_keyChannelsSortOption);
     if (channelSortStr != null) {
@@ -173,6 +183,24 @@ class UiViewStateService extends ChangeNotifier {
     unawaited(
       PrefsManager.instance.setString(_keyChannelsSortOption, value.name),
     );
+  }
+
+  void setChatsSortOption(ChannelSortOption value) {
+    if (_chatsSortOption == value) return;
+    _chatsSortOption = value;
+    notifyListeners();
+    unawaited(PrefsManager.instance.setString(_keyChatsSortOption, value.name));
+  }
+
+  /// Folder open on [page] in the new list styles, or null for all.
+  String? listFolder(String page) =>
+      PrefsManager.instance.getString('$_keyFolderPrefix$page');
+
+  void setListFolder(String page, String folder) {
+    unawaited(
+      PrefsManager.instance.setString('$_keyFolderPrefix$page', folder),
+    );
+    notifyListeners();
   }
 
   void setMapSource(MapSourceOption value) {

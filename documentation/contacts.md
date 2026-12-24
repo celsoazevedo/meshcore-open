@@ -36,6 +36,20 @@ The **Discovered nearby** row at the top of the list opens the Discovery screen 
 
 Pull-to-refresh re-fetches the full contact list from the device. Telemetry locations survive the refresh until the node sends a newer advert.
 
+### List styles
+
+**List Style** in the overflow menu, or in App Settings > Appearance, changes the rows of Contacts and Channels. Original is the list described above. The others show the same nodes with a different amount of detail:
+
+| Style | Each row shows |
+|---|---|
+| Airy | Name and last message, or when the node was last heard |
+| Balanced | Name and last message, or route and distance |
+| Facts | The same, plus a line with route, distance and key prefix (channels: slot, region and messages today) |
+| Compact | One line per chat |
+| Full | Two tight lines with every detail |
+
+Folder tabs replace the type filters and the group picker: All, Favorites, People, Repeaters, Rooms, Sensors (when there are any) and one per contact group. The open folder is remembered. The shield button is not shown; tap a repeater or room, or long-press it, to manage it.
+
 ## Search and Filter
 
 A toolbar at the top provides:

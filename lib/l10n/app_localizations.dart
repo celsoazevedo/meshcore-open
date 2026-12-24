@@ -2539,6 +2539,156 @@ abstract class AppLocalizations {
   /// **'No repeaters heard directly in the last 30 minutes'**
   String get radioStatus_noRepeaters;
 
+  /// No description provided for @nav_chats.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats'**
+  String get nav_chats;
+
+  /// No description provided for @listStyle_title.
+  ///
+  /// In en, this message translates to:
+  /// **'List Style'**
+  String get listStyle_title;
+
+  /// No description provided for @listStyle_chatMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat Mode'**
+  String get listStyle_chatMode;
+
+  /// No description provided for @listStyle_chatModeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct chats, rooms and channels together in one Chats tab'**
+  String get listStyle_chatModeSubtitle;
+
+  /// No description provided for @listStyle_original.
+  ///
+  /// In en, this message translates to:
+  /// **'Original'**
+  String get listStyle_original;
+
+  /// No description provided for @listStyle_originalSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The cards the app always had'**
+  String get listStyle_originalSubtitle;
+
+  /// No description provided for @listStyle_airy.
+  ///
+  /// In en, this message translates to:
+  /// **'Airy'**
+  String get listStyle_airy;
+
+  /// No description provided for @listStyle_airySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Big rows with only the name and message'**
+  String get listStyle_airySubtitle;
+
+  /// No description provided for @listStyle_balanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Balanced'**
+  String get listStyle_balanced;
+
+  /// No description provided for @listStyle_balancedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Two clean lines and folder tabs'**
+  String get listStyle_balancedSubtitle;
+
+  /// No description provided for @listStyle_facts.
+  ///
+  /// In en, this message translates to:
+  /// **'Facts'**
+  String get listStyle_facts;
+
+  /// No description provided for @listStyle_factsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A third line with route, distance or region'**
+  String get listStyle_factsSubtitle;
+
+  /// No description provided for @listStyle_compact.
+  ///
+  /// In en, this message translates to:
+  /// **'Compact'**
+  String get listStyle_compact;
+
+  /// No description provided for @listStyle_compactSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'One line per chat'**
+  String get listStyle_compactSubtitle;
+
+  /// No description provided for @listStyle_full.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get listStyle_full;
+
+  /// No description provided for @listStyle_fullSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Two tight lines with every detail'**
+  String get listStyle_fullSubtitle;
+
+  /// No description provided for @chatList_heardAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'Heard {time} ago'**
+  String chatList_heardAgo(String time);
+
+  /// No description provided for @chatList_messagesToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} today'**
+  String chatList_messagesToday(int count);
+
+  /// No description provided for @chatList_folderDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct'**
+  String get chatList_folderDirect;
+
+  /// No description provided for @chatList_folderPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get chatList_folderPeople;
+
+  /// No description provided for @chatList_folderRooms.
+  ///
+  /// In en, this message translates to:
+  /// **'Rooms'**
+  String get chatList_folderRooms;
+
+  /// No description provided for @chatList_folderSensors.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensors'**
+  String get chatList_folderSensors;
+
+  /// No description provided for @chatList_search.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get chatList_search;
+
+  /// No description provided for @chatList_newChat.
+  ///
+  /// In en, this message translates to:
+  /// **'New chat'**
+  String get chatList_newChat;
+
+  /// No description provided for @chatList_newChatMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Message a contact'**
+  String get chatList_newChatMessage;
+
   /// No description provided for @appSettings_language.
   ///
   /// In en, this message translates to:

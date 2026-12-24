@@ -1,10 +1,15 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import '../l10n/l10n.dart';
+import '../services/app_settings_service.dart';
 import '../theme/mesh_theme.dart';
 import '../theme/theme_icons.dart';
 
+/// Contacts (0), Channels (1) and Map (2). In Chat mode the second one is
+/// Chats and comes first; the indexes stay the same for the pages.
 class QuickSwitchBar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
@@ -23,6 +28,18 @@ class QuickSwitchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final chatMode = context.select<AppSettingsService, bool>(
+      (s) => s.settings.chatMode,
+    );
+    // Position <-> page index: Chat mode swaps the first two.
+    int swap(int index) => chatMode && index < 2 ? 1 - index : index;
+    final contactsUnreadCount = chatMode ? 0 : this.contactsUnreadCount;
+    final channelsUnreadCount = chatMode
+        ? this.contactsUnreadCount + this.channelsUnreadCount
+        : this.channelsUnreadCount;
+    // A theme's own Channels icon stays on the Chats tab.
+    final chatIcon =
+        chatMode && MeshIconTheme.of(context)[ThemeIconSlot.channels] == null;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final labelStyle = theme.textTheme.labelMedium ?? const TextStyle();
@@ -92,9 +109,10 @@ class QuickSwitchBar extends StatelessWidget {
                     ])
                     ? 76
                     : 60,
-                selectedIndex: selectedIndex,
-                onDestinationSelected: onDestinationSelected,
-                destinations: [
+                selectedIndex: swap(selectedIndex),
+                onDestinationSelected: (index) =>
+                    onDestinationSelected(swap(index)),
+                destinations: _order(chatMode, [
                   NavigationDestination(
                     icon: _buildIconWithBadge(
                       context,
@@ -111,15 +129,24 @@ class QuickSwitchBar extends StatelessWidget {
                   NavigationDestination(
                     icon: _buildIconWithBadge(
                       context,
-                      const ThemedIcon(ThemeIconSlot.channels),
+                      chatIcon
+                          ? const Icon(Icons.chat_bubble_outline)
+                          : const ThemedIcon(ThemeIconSlot.channels),
                       channelsUnreadCount,
                     ),
                     selectedIcon: _buildIconWithBadge(
                       context,
-                      const ThemedIcon(ThemeIconSlot.channels, selected: true),
+                      chatIcon
+                          ? const Icon(Icons.chat_bubble)
+                          : const ThemedIcon(
+                              ThemeIconSlot.channels,
+                              selected: true,
+                            ),
                       channelsUnreadCount,
                     ),
-                    label: context.l10n.nav_channels,
+                    label: chatMode
+                        ? context.l10n.nav_chats
+                        : context.l10n.nav_channels,
                   ),
                   NavigationDestination(
                     icon: const ThemedIcon(ThemeIconSlot.map),
@@ -129,7 +156,7 @@ class QuickSwitchBar extends StatelessWidget {
                     ),
                     label: context.l10n.nav_map,
                   ),
-                ],
+                ]),
               ),
             ),
           ),
@@ -137,6 +164,9 @@ class QuickSwitchBar extends StatelessWidget {
       ),
     );
   }
+
+  static List<Widget> _order(bool chatMode, List<Widget> items) =>
+      chatMode ? [items[1], items[0], items[2]] : items;
 
   Widget _buildIconWithBadge(BuildContext context, Widget icon, int count) {
     if (count <= 0) return icon;

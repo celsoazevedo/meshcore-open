@@ -39,6 +39,8 @@ Pull-to-refresh (swipe down) forces a re-fetch of channels from the device firmw
 
 **Mark All as Read** clears the unread count and notification of every channel after a confirmation, and cannot be undone. It is disabled while no channel has unread messages, and while connected, until the channel sync from the radio finishes, a snackbar asks you to wait instead. Like opening a chat, it only changes the app; nothing is sent to the radio or over the mesh.
 
+The other [list styles](contacts.md#list-styles) add folder tabs: All, Private, Hashtag (with Public) and one per community. Drag handles show in the All folder.
+
 ### Sorting Options
 
 - **Manual** (default): Drag-and-drop reordering, persisted (drag handles are hidden when a search query is active)

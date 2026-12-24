@@ -23,6 +23,10 @@ The QuickSwitchBar is a Material 3 `NavigationBar` with a frosted-glass visual t
 
 Tapping a tab replaces the current screen with a subtle fade + slight horizontal nudge transition (220ms forward, 200ms reverse). The back button is suppressed on all three main screens — navigation between them is flat, not stacked. All icons use outline variants (`people_outline`, `tag`, `map_outlined`) following Material 3 conventions.
 
+### Chat mode
+
+**Chat Mode** (on the List Style sheet, off by default) turns the Channels tab into **Chats** and puts it first: Chats, Contacts, Map. Chats lists channels, direct chats, rooms and sensors with messages together, newest first, with folder tabs for All, Direct, Channels, Rooms and contact groups. Its badge counts every unread message. The Contacts tab still lists every contact. The Original list style has no mixed list, so Chat mode shows Balanced instead.
+
 ## Disconnection
 
 - The disconnect entry in the overflow menu of each main screen shows a confirmation dialog, then leaves you on the same screen, offline. While offline the entry reads **Connect** and opens the connect sheet.
