@@ -468,13 +468,26 @@ class SignalBars extends StatelessWidget {
   final double? snr;
   final double height;
 
-  const SignalBars({super.key, required this.snr, this.height = 14});
+  /// Bars to light (0-4) and their colour, for a caller that rates the signal
+  /// by spreading factor. Both follow [snr] when null.
+  final int? bars;
+  final Color? color;
+
+  const SignalBars({
+    super.key,
+    required this.snr,
+    this.height = 14,
+    this.bars,
+    this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final color = MeshTheme.snrColor(snr, blocked: false);
-    final active = snr == null
+    final color = this.color ?? MeshTheme.snrColor(snr, blocked: false);
+    final active = bars != null
+        ? bars!
+        : snr == null
         ? 0
         : snr! > 0
         ? 4

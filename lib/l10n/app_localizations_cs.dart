@@ -1349,6 +1349,44 @@ class AppLocalizationsCs extends AppLocalizations {
       'Nahradí také pozadí nastavená u jednotlivých chatů';
 
   @override
+  String get appSettings_batteryStyle => 'Battery Style';
+
+  @override
+  String get appSettings_batteryStyleSubtitle =>
+      'How the main pages show your radio\'s battery';
+
+  @override
+  String get batteryStyle_wide => 'Wide';
+
+  @override
+  String get batteryStyle_upright => 'Upright';
+
+  @override
+  String get batteryStyle_number => 'Number';
+
+  @override
+  String get batteryStyle_ring => 'Ring';
+
+  @override
+  String get batteryStyle_dotRing => 'Dot Ring';
+
+  @override
+  String get batteryStyle_filledPill => 'Filled Pill';
+
+  @override
+  String get radioStatus_title => 'Radio status';
+
+  @override
+  String get radioStatus_battery => 'Battery';
+
+  @override
+  String get radioStatus_bestSignal => 'Best signal';
+
+  @override
+  String get radioStatus_noRepeaters =>
+      'No repeaters heard directly in the last 30 minutes';
+
+  @override
   String get appSettings_language => 'Jazyk';
 
   @override

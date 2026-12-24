@@ -5,6 +5,9 @@ import 'translation_support.dart';
 
 enum UnitSystem { metric, imperial }
 
+/// How the main app bar's status pill draws the radio's battery.
+enum BatteryStyle { wide, upright, number, ring, dotRing, filledPill }
+
 String normalizeIpfsGateway(String value) {
   var gateway = value.trim();
   if (gateway.isEmpty) return gateway;
@@ -187,6 +190,7 @@ class AppSettings {
   final Map<String, String> batteryChemistryByRepeaterId;
   final Map<String, int> batteryFullMvByDeviceId;
   final UnitSystem unitSystem;
+  final BatteryStyle batteryStyle;
   final Map<String, ChannelNotificationMode> channelNotificationModes;
 
   /// Default for chess cards in a channel chat. A channel can override it.
@@ -347,6 +351,7 @@ class AppSettings {
     Map<String, String>? batteryChemistryByRepeaterId,
     Map<String, int>? batteryFullMvByDeviceId,
     this.unitSystem = UnitSystem.metric,
+    this.batteryStyle = BatteryStyle.upright,
     Map<String, ChannelNotificationMode>? channelNotificationModes,
     this.showChannelGameNotices = true,
     Map<String, bool>? channelGameNoticeOverrides,
@@ -462,6 +467,7 @@ class AppSettings {
       'battery_chemistry_by_repeater_id': batteryChemistryByRepeaterId,
       'battery_full_mv_by_device_id': batteryFullMvByDeviceId,
       'unit_system': unitSystem.value,
+      'battery_style': batteryStyle.name,
       // Written for older builds that only read the muted set.
       'muted_channels': [
         for (final entry in channelNotificationModes.entries)
@@ -644,6 +650,9 @@ class AppSettings {
           ) ??
           {},
       unitSystem: parseUnitSystem(json['unit_system']),
+      batteryStyle:
+          BatteryStyle.values.asNameMap()[json['battery_style']] ??
+          BatteryStyle.upright,
       channelNotificationModes: parseChannelNotificationModes(json),
       showChannelGameNotices:
           json['show_channel_game_notices'] as bool? ?? true,
@@ -799,6 +808,7 @@ class AppSettings {
     Map<String, String>? batteryChemistryByRepeaterId,
     Map<String, int>? batteryFullMvByDeviceId,
     UnitSystem? unitSystem,
+    BatteryStyle? batteryStyle,
     Map<String, ChannelNotificationMode>? channelNotificationModes,
     bool? showChannelGameNotices,
     Map<String, bool>? channelGameNoticeOverrides,
@@ -915,6 +925,7 @@ class AppSettings {
       batteryFullMvByDeviceId:
           batteryFullMvByDeviceId ?? this.batteryFullMvByDeviceId,
       unitSystem: unitSystem ?? this.unitSystem,
+      batteryStyle: batteryStyle ?? this.batteryStyle,
       channelNotificationModes:
           channelNotificationModes ?? this.channelNotificationModes,
       showChannelGameNotices:

@@ -18,89 +18,81 @@ void pushCompanionRadioStatsScreen(BuildContext context) {
   );
 }
 
-class RadioStatsIconButton extends StatefulWidget {
-  final bool compact;
-
-  const RadioStatsIconButton({super.key, this.compact = false});
-
-  @override
-  State<RadioStatsIconButton> createState() => _RadioStatsIconButtonState();
-}
-
-class _RadioStatsIconButtonState extends State<RadioStatsIconButton> {
-  MeshCoreConnector? _connector;
-
-  @override
-  void initState() {
-    super.initState();
-    final c = context.read<MeshCoreConnector>();
-    _connector = c;
-    c.acquireRadioStatsPolling();
-  }
-
-  @override
-  void dispose() {
-    _connector?.releaseRadioStatsPolling();
-    super.dispose();
-  }
+class RadioStatsIconButton extends StatelessWidget {
+  const RadioStatsIconButton({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Selector<MeshCoreConnector, ({bool connected, bool supported})>(
-      selector: (_, c) =>
-          (connected: c.isConnected, supported: c.supportsCompanionRadioStats),
-      builder: (context, state, _) {
-        if (!state.connected || !state.supported) {
-          return const SizedBox.shrink();
-        }
-        final connector = context.read<MeshCoreConnector>();
-        return ValueListenableBuilder<CompanionRadioStats?>(
-          valueListenable: connector.radioStatsNotifier,
-          builder: (context, _, child) {
-            final dot = AirActivityDot(
-              active: connector.radioStatsAirActivityPulse,
-            );
-            if (widget.compact) {
-              return Semantics(
-                label: context.l10n.radioStats_tooltip,
-                button: true,
-                child: GestureDetector(
-                  onTap: () => pushCompanionRadioStatsScreen(context),
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 4),
-                    child: dot,
-                  ),
-                ),
-              );
-            }
-            // The gap after the dot keeps it from crowding the next app bar
-            // action; it is outside the tap target, which stays 48px.
-            return Padding(
-              padding: const EdgeInsetsDirectional.only(end: 8),
-              child: Tooltip(
-                message: context.l10n.radioStats_tooltip,
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: () => pushCompanionRadioStatsScreen(context),
-                  child: SizedBox(
-                    width: 48,
-                    height: 48,
-                    child: Center(child: dot),
-                  ),
-                ),
+    return Selector<MeshCoreConnector, bool>(
+      selector: (_, c) => c.isConnected && c.supportsCompanionRadioStats,
+      builder: (context, available, _) {
+        if (!available) return const SizedBox.shrink();
+        // The gap after the dot keeps it from crowding the next app bar
+        // action; it is outside the tap target, which stays 48px.
+        return Padding(
+          padding: const EdgeInsetsDirectional.only(end: 8),
+          child: Tooltip(
+            message: context.l10n.radioStats_tooltip,
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => pushCompanionRadioStatsScreen(context),
+              child: const SizedBox(
+                width: 48,
+                height: 48,
+                child: Center(child: RadioActivityDot()),
               ),
-            );
-          },
+            ),
+          ),
         );
       },
     );
   }
 }
 
+/// The dot that blinks while the radio sends or receives. Keeps the radio's
+/// stats polled while it shows.
+class RadioActivityDot extends StatefulWidget {
+  final double size;
+
+  const RadioActivityDot({super.key, this.size = 11});
+
+  @override
+  State<RadioActivityDot> createState() => _RadioActivityDotState();
+}
+
+class _RadioActivityDotState extends State<RadioActivityDot> {
+  late final MeshCoreConnector _connector;
+
+  @override
+  void initState() {
+    super.initState();
+    _connector = context.read<MeshCoreConnector>();
+    _connector.acquireRadioStatsPolling();
+  }
+
+  @override
+  void dispose() {
+    _connector.releaseRadioStatsPolling();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<CompanionRadioStats?>(
+      valueListenable: _connector.radioStatsNotifier,
+      builder: (context, _, _) => AirActivityDot(
+        active: _connector.radioStatsAirActivityPulse,
+        size: widget.size,
+      ),
+    );
+  }
+}
+
 class AirActivityDot extends StatefulWidget {
   final bool active;
+  final double size;
 
-  const AirActivityDot({super.key, required this.active});
+  const AirActivityDot({super.key, required this.active, this.size = 11});
 
   @override
   State<AirActivityDot> createState() => AirActivityDotState();
@@ -151,7 +143,7 @@ class AirActivityDotState extends State<AirActivityDot> {
     final scheme = Theme.of(context).colorScheme;
     return PulseDot(
       color: on ? scheme.primary : scheme.outline,
-      size: 11,
+      size: widget.size,
       animate: false,
     );
   }

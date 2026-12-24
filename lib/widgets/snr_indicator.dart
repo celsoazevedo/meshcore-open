@@ -103,329 +103,238 @@ List<double> getSNRfromSF(int spreadingFactor) {
   }
 }
 
-SNRUi snrUiFromSNR(double? snr, int? spreadingFactor) {
+/// Signal tier of [snr] for [spreadingFactor], 0 (best) to 4, or null when
+/// either is unknown.
+int? snrTier(double? snr, int? spreadingFactor) {
   if (snr == null ||
       spreadingFactor == null ||
       spreadingFactor < 7 ||
       spreadingFactor > 12) {
+    return null;
+  }
+  final tier = getSNRfromSF(
+    spreadingFactor,
+  ).indexWhere((level) => snr >= level);
+  return tier < 0 ? 4 : tier;
+}
+
+SNRUi snrUiFromSNR(double? snr, int? spreadingFactor) {
+  final tier = snrTier(snr, spreadingFactor);
+  if (tier == null) {
     return const SNRUi(Icons.signal_cellular_off, Colors.grey, '—');
   }
-
-  final snrLevels = getSNRfromSF(spreadingFactor);
-
-  String text = '${snr.toStringAsFixed(1)} dB';
-  final tier = snr >= snrLevels[0]
-      ? 0
-      : snr >= snrLevels[1]
-      ? 1
-      : snr >= snrLevels[2]
-      ? 2
-      : snr >= snrLevels[3]
-      ? 3
-      : 4;
   final signalUi = signalUiForStrengthTier(tier);
-
-  return SNRUi(signalUi.icon, signalUi.color, text);
+  return SNRUi(signalUi.icon, signalUi.color, '${snr!.toStringAsFixed(1)} dB');
 }
 
-class SNRIndicator extends StatefulWidget {
-  final MeshCoreConnector connector;
-
-  const SNRIndicator({super.key, required this.connector});
-
-  @override
-  State<SNRIndicator> createState() => _SNRIndicatorState();
-}
-
-class _SNRIndicatorState extends State<SNRIndicator> {
-  bool _isValidSelfLocation(double lat, double lon) {
-    const double epsilon = 1e-6;
-    return (lat.abs() > epsilon || lon.abs() > epsilon) &&
-        lat >= -90.0 &&
-        lat <= 90.0 &&
-        lon >= -180.0 &&
-        lon <= 180.0;
+/// Time since [lastSeen] in its largest unit, such as "2m".
+String formatShortAge(DateTime lastSeen) {
+  final now = DateTime.now();
+  final diff = now.difference(lastSeen);
+  if (diff.isNegative) {
+    return "0s";
   }
+  if (diff.inMinutes < 1) {
+    return "${diff.inSeconds}s";
+  }
+  if (diff.inMinutes < 60) {
+    return "${diff.inMinutes}m";
+  }
+  if (diff.inHours < 24) {
+    final hours = diff.inHours;
+    return "${hours}h";
+  }
+  final days = diff.inDays;
+  return "${days}d";
+}
+
+bool _isValidSelfLocation(double lat, double lon) {
+  const double epsilon = 1e-6;
+  return (lat.abs() > epsilon || lon.abs() > epsilon) &&
+      lat >= -90.0 &&
+      lat <= 90.0 &&
+      lon >= -180.0 &&
+      lon <= 180.0;
+}
+
+/// The contact a directly heard repeater belongs to, if it is known.
+Contact? contactForDirectRepeater(
+  MeshCoreConnector connector,
+  DirectRepeater repeater,
+) {
+  final selfLat = connector.selfLatitude;
+  final selfLon = connector.selfLongitude;
+  return _getRepeaterPrefixMatchNearLocation(
+    connector.allContacts,
+    repeater.pubkeyPrefix,
+    contactKeyHex: repeater.contactKeyHex,
+    searchPoint:
+        selfLat != null &&
+            selfLon != null &&
+            _isValidSelfLocation(selfLat, selfLon)
+        ? LatLng(selfLat, selfLon)
+        : null,
+    preferFavorites: true,
+  );
+}
+
+/// Opens the details of a directly heard repeater.
+void showDirectRepeaterSheet(
+  BuildContext context,
+  DirectRepeater repeater,
+  Contact? contact,
+) {
+  if (contact != null) {
+    showNodeInfoSheet(context, contact);
+  } else {
+    _showUnknownRepeaterSheet(
+      context,
+      repeater,
+      PathHelper.formatHopHex(repeater.pubkeyPrefix),
+    );
+  }
+}
+
+/// A directly heard repeater: name, signal and how long ago it was heard.
+class NearbyRepeaterTile extends StatelessWidget {
+  final DirectRepeater repeater;
+  final Contact? contact;
+  final VoidCallback onTap;
+
+  const NearbyRepeaterTile({
+    super.key,
+    required this.repeater,
+    required this.contact,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final directRepeaters = widget.connector.directRepeaters;
-    final directBestRepeaters = List.of(directRepeaters)
-      ..sort((a, b) => (b.ranking).compareTo(a.ranking));
-    final directRepeater = directBestRepeaters.isEmpty
-        ? null
-        : directBestRepeaters.first;
-
-    final snrUi = snrUiFromSNR(
-      directBestRepeaters.isNotEmpty ? directRepeater!.snr : null,
-      widget.connector.currentSf,
-    );
-
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+    final colorScheme = Theme.of(context).colorScheme;
+    final name =
+        contact?.name ?? PathHelper.formatHopHex(repeater.pubkeyPrefix);
+    return Semantics(
+      button: true,
+      hint: context.l10n.map_details,
       child: InkWell(
-        onTap: directRepeater != null
-            ? () => _showFullPathDialog(context, directBestRepeaters)
-            : null,
-        borderRadius: BorderRadius.circular(8),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(snrUi.icon, size: 18, color: snrUi.color),
-              Text(
-                snrUi.text,
-                style: TextStyle(fontSize: 12, color: snrUi.color),
-              ),
-              if (directRepeater != null)
-                Text(
-                  '${directRepeaters.length}: ${directRepeater.pubkeyPrefixHex}: ${_formatLastUpdated(directRepeater.lastUpdated)}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  String _formatLastUpdated(DateTime lastSeen) {
-    final now = DateTime.now();
-    final diff = now.difference(lastSeen);
-    if (diff.isNegative) {
-      return "0s";
-    }
-    if (diff.inMinutes < 1) {
-      return "${diff.inSeconds}s";
-    }
-    if (diff.inMinutes < 60) {
-      return "${diff.inMinutes}m";
-    }
-    if (diff.inHours < 24) {
-      final hours = diff.inHours;
-      return "${hours}h";
-    }
-    final days = diff.inDays;
-    return "${days}d";
-  }
-
-  void _showFullPathDialog(
-    BuildContext context,
-    List<DirectRepeater> directBestRepeaters,
-  ) {
-    final l10n = context.l10n;
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.snrIndicator_nearByRepeaters),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.snrIndicator_nearByRepeatersDescription,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Flexible(
-                child: Scrollbar(
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    itemCount: directBestRepeaters.length,
-                    separatorBuilder: (_, _) => const Divider(height: 1),
-                    itemBuilder: (context, index) {
-                      final repeater = directBestRepeaters[index];
-                      final allContacts = widget.connector.allContacts;
-
-                      final selfLat = widget.connector.selfLatitude;
-                      final selfLon = widget.connector.selfLongitude;
-
-                      LatLng? selfPoint;
-                      if (selfLat != null &&
-                          selfLon != null &&
-                          _isValidSelfLocation(selfLat, selfLon)) {
-                        selfPoint = LatLng(selfLat, selfLon);
-                      }
-
-                      final contact = _getRepeaterPrefixMatchNearLocation(
-                        allContacts,
-                        repeater.pubkeyPrefix,
-                        contactKeyHex: repeater.contactKeyHex,
-                        searchPoint: selfPoint,
-                        preferFavorites: true,
-                      );
-
-                      final name = contact?.name;
-                      final prefixLabel = PathHelper.formatHopHex(
-                        repeater.pubkeyPrefix,
-                      );
-                      final snrColor = MeshTheme.snrColor(
-                        repeater.snr,
-                        blocked: false,
-                      );
-                      final colorScheme = Theme.of(context).colorScheme;
-
-                      return Semantics(
-                        button: true,
-                        hint: l10n.map_details,
-                        child: InkWell(
-                          onTap: () => contact != null
-                              ? showNodeInfoSheet(context, contact)
-                              : _showUnknownRepeaterSheet(
-                                  context,
-                                  repeater,
-                                  prefixLabel,
-                                ),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 56),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 10,
-                              ),
-                              child: Row(
-                                children: [
-                                  AvatarCircle(
-                                    name: name ?? prefixLabel,
-                                    size: 36,
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          name ?? prefixLabel,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .bodyMedium
-                                              ?.copyWith(
-                                                color: colorScheme.onSurface,
-                                              ),
-                                        ),
-                                        Row(
-                                          children: [
-                                            Icon(
-                                              Icons.circle,
-                                              size: 8,
-                                              color: snrColor,
-                                            ),
-                                            const SizedBox(width: 6),
-                                            Text(
-                                              '${repeater.snr.toStringAsFixed(1)} dB • ${_formatLastUpdated(repeater.lastUpdated)}',
-                                              style: MeshTheme.mono(
-                                                fontSize: 12,
-                                                color: colorScheme
-                                                    .onSurfaceVariant,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Icon(
-                                    Icons.chevron_right,
-                                    size: 24,
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(l10n.common_close),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showUnknownRepeaterSheet(
-    BuildContext context,
-    DirectRepeater repeater,
-    String prefixLabel,
-  ) {
-    showMeshSheet<void>(
-      context,
-      builder: (sheetContext) {
-        final l10n = sheetContext.l10n;
-        final scheme = Theme.of(sheetContext).colorScheme;
-        return SafeArea(
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Row(
               children: [
-                BottomSheetHeader(
-                  title: prefixLabel,
-                  subtitle: l10n.snrIndicator_unknownRepeater,
-                  trailing: ThemedIcon(
-                    ThemeIconSlot.mapRepeater,
-                    color: mapNodeTypeColor(advTypeRepeater),
-                    size: 20,
-                  ),
+                AvatarCircle(
+                  name: name,
+                  size: 36,
+                  color: colorScheme.onSurfaceVariant,
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                const SizedBox(width: 12),
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      NodeInfoRow(
-                        label: l10n.map_publicKeyPrefix,
-                        value: repeater.pubkeyPrefixHex,
-                      ),
-                      NodeInfoRow(
-                        label: l10n.repeater_lastSnr,
-                        value: '${repeater.snr.toStringAsFixed(1)} dB',
-                      ),
-                      NodeInfoRow(
-                        label: l10n.map_lastSeen,
-                        value: formatNodeLastSeen(l10n, repeater.lastUpdated),
-                      ),
-                      const SizedBox(height: 12),
                       Text(
-                        l10n.snrIndicator_unknownRepeaterHint,
-                        style: TextStyle(
-                          fontSize: 15,
-                          color: scheme.onSurfaceVariant,
+                        name,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: colorScheme.onSurface,
                         ),
+                      ),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.circle,
+                            size: 8,
+                            color: MeshTheme.snrColor(
+                              repeater.snr,
+                              blocked: false,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '${repeater.snr.toStringAsFixed(1)} dB • ${formatShortAge(repeater.lastUpdated)}',
+                            style: MeshTheme.mono(
+                              fontSize: 12,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(width: 8),
+                Icon(
+                  Icons.chevron_right,
+                  size: 24,
+                  color: colorScheme.onSurfaceVariant,
+                ),
               ],
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
+}
+
+void _showUnknownRepeaterSheet(
+  BuildContext context,
+  DirectRepeater repeater,
+  String prefixLabel,
+) {
+  showMeshSheet<void>(
+    context,
+    builder: (sheetContext) {
+      final l10n = sheetContext.l10n;
+      final scheme = Theme.of(sheetContext).colorScheme;
+      return SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              BottomSheetHeader(
+                title: prefixLabel,
+                subtitle: l10n.snrIndicator_unknownRepeater,
+                trailing: ThemedIcon(
+                  ThemeIconSlot.mapRepeater,
+                  color: mapNodeTypeColor(advTypeRepeater),
+                  size: 20,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    NodeInfoRow(
+                      label: l10n.map_publicKeyPrefix,
+                      value: repeater.pubkeyPrefixHex,
+                    ),
+                    NodeInfoRow(
+                      label: l10n.repeater_lastSnr,
+                      value: '${repeater.snr.toStringAsFixed(1)} dB',
+                    ),
+                    NodeInfoRow(
+                      label: l10n.map_lastSeen,
+                      value: formatNodeLastSeen(l10n, repeater.lastUpdated),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      l10n.snrIndicator_unknownRepeaterHint,
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
 }

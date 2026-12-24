@@ -551,6 +551,10 @@ class AppSettingsService extends ChangeNotifier {
     await updateSettings(_settings.copyWith(unitSystem: value));
   }
 
+  Future<void> setBatteryStyle(BatteryStyle value) async {
+    await updateSettings(_settings.copyWith(batteryStyle: value));
+  }
+
   ChannelNotificationMode getChannelNotificationMode(String channelName) {
     return _settings.channelNotificationModes[channelName] ??
         ChannelNotificationMode.all;

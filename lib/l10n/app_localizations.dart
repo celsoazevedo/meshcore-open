@@ -2467,6 +2467,78 @@ abstract class AppLocalizations {
   /// **'Also replaces backgrounds set on individual chats'**
   String get themes_chatBackgroundEverywhereHelp;
 
+  /// No description provided for @appSettings_batteryStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery Style'**
+  String get appSettings_batteryStyle;
+
+  /// No description provided for @appSettings_batteryStyleSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How the main pages show your radio\'s battery'**
+  String get appSettings_batteryStyleSubtitle;
+
+  /// No description provided for @batteryStyle_wide.
+  ///
+  /// In en, this message translates to:
+  /// **'Wide'**
+  String get batteryStyle_wide;
+
+  /// No description provided for @batteryStyle_upright.
+  ///
+  /// In en, this message translates to:
+  /// **'Upright'**
+  String get batteryStyle_upright;
+
+  /// No description provided for @batteryStyle_number.
+  ///
+  /// In en, this message translates to:
+  /// **'Number'**
+  String get batteryStyle_number;
+
+  /// No description provided for @batteryStyle_ring.
+  ///
+  /// In en, this message translates to:
+  /// **'Ring'**
+  String get batteryStyle_ring;
+
+  /// No description provided for @batteryStyle_dotRing.
+  ///
+  /// In en, this message translates to:
+  /// **'Dot Ring'**
+  String get batteryStyle_dotRing;
+
+  /// No description provided for @batteryStyle_filledPill.
+  ///
+  /// In en, this message translates to:
+  /// **'Filled Pill'**
+  String get batteryStyle_filledPill;
+
+  /// No description provided for @radioStatus_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Radio status'**
+  String get radioStatus_title;
+
+  /// No description provided for @radioStatus_battery.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery'**
+  String get radioStatus_battery;
+
+  /// No description provided for @radioStatus_bestSignal.
+  ///
+  /// In en, this message translates to:
+  /// **'Best signal'**
+  String get radioStatus_bestSignal;
+
+  /// No description provided for @radioStatus_noRepeaters.
+  ///
+  /// In en, this message translates to:
+  /// **'No repeaters heard directly in the last 30 minutes'**
+  String get radioStatus_noRepeaters;
+
   /// No description provided for @appSettings_language.
   ///
   /// In en, this message translates to:

@@ -25,6 +25,7 @@ import '../models/send_attempt_plan.dart';
 import '../widgets/settings_reveal.dart';
 import '../widgets/sync_progress_overlay.dart';
 import '../widgets/translation_settings_section.dart';
+import '../widgets/radio_status_pill.dart';
 import '../helpers/snack_bar_builder.dart';
 import 'map_cache_screen.dart';
 import 'themes_screen.dart';
@@ -256,6 +257,16 @@ class AppSettingsScreen extends StatelessWidget {
           subtitle: Text(context.l10n.appSettings_holidayAnimationsSubtitle),
           value: settingsService.settings.holidayAnimationsEnabled,
           onChanged: settingsService.setHolidayAnimationsEnabled,
+        ),
+        const Divider(height: 1, indent: 16),
+        MeshNavTile(
+          icon: Icons.battery_5_bar_outlined,
+          title: context.l10n.appSettings_batteryStyle,
+          subtitle: batteryStyleLabel(
+            context.l10n,
+            settingsService.settings.batteryStyle,
+          ),
+          onTap: () => showBatteryStyleSheet(context),
         ),
         const Divider(height: 1, indent: 16),
         MeshNavTile(

@@ -1,26 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:meshcore_open/connector/meshcore_connector.dart';
-import 'package:meshcore_open/widgets/battery_indicator.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/l10n.dart';
 import 'connect_sheet.dart';
-import 'radio_stats_entry.dart';
-import 'snr_indicator.dart';
+import 'radio_status_pill.dart';
 
 class AppBarTitle extends StatelessWidget {
   final String title;
   final Widget? leading;
   final Widget? trailing;
   final bool indicators;
-  final bool showBatteryIndicator;
   final bool subtitle;
   const AppBarTitle(
     this.title, {
     this.leading,
     this.trailing,
     this.indicators = true,
-    this.showBatteryIndicator = true,
     this.subtitle = true,
     super.key,
   });
@@ -45,10 +41,7 @@ class AppBarTitle extends StatelessWidget {
             : offlineName != null && offlineName.isNotEmpty
             ? context.l10n.appBar_offlineSubtitle(offlineName)
             : context.l10n.appBar_offline;
-        final showBattery = showBatteryIndicator && availableWidth >= 60;
-        final showSnr = availableWidth >= 110;
-        final showIndicators =
-            connected && (showBattery || showSnr) && indicators;
+        final showPill = connected && indicators && availableWidth >= 60;
         final showConnect = !connected && indicators;
 
         return Row(
@@ -71,18 +64,8 @@ class AppBarTitle extends StatelessWidget {
                 ],
               ),
             ),
-            if (showIndicators) const SizedBox(width: 6),
-            if (showIndicators)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (showBattery) BatteryIndicator(connector: connector),
-                  if (showSnr) SNRIndicator(connector: connector),
-                  if (connector.supportsCompanionRadioStats)
-                    const RadioStatsIconButton(compact: true),
-                ],
-              ),
+            if (showPill) const SizedBox(width: 6),
+            if (showPill) RadioStatusPill(batteryOnly: availableWidth < 170),
             if (showConnect) const SizedBox(width: 6),
             if (showConnect) ConnectButton(iconOnly: availableWidth < 220),
             trailing ?? const SizedBox.shrink(),
