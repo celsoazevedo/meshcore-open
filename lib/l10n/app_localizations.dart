@@ -376,7 +376,7 @@ abstract class AppLocalizations {
   /// No description provided for @urlImage_enable.
   ///
   /// In en, this message translates to:
-  /// **'Enable URL images'**
+  /// **'Enable URL Images'**
   String get urlImage_enable;
 
   /// No description provided for @urlImage_possible.
@@ -1582,7 +1582,7 @@ abstract class AppLocalizations {
   /// No description provided for @settings_telemetryPerContactHint.
   ///
   /// In en, this message translates to:
-  /// **'To allow a specific contact, open their chat and choose Contact Settings from the menu.'**
+  /// **'To allow a specific contact, open their chat and choose Contact Info from the menu.'**
   String get settings_telemetryPerContactHint;
 
   /// No description provided for @settings_advertLocation.
@@ -2398,7 +2398,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatBackground_title.
   ///
   /// In en, this message translates to:
-  /// **'Chat background'**
+  /// **'Chat Background'**
   String get chatBackground_title;
 
   /// No description provided for @chatBackground_thisChatOnly.
@@ -3454,7 +3454,7 @@ abstract class AppLocalizations {
   /// No description provided for @contacts_removeFromContacts.
   ///
   /// In en, this message translates to:
-  /// **'Remove from contacts'**
+  /// **'Remove from Contacts'**
   String get contacts_removeFromContacts;
 
   /// No description provided for @contacts_removeFromContactsConfirm.
@@ -10028,13 +10028,13 @@ abstract class AppLocalizations {
   /// No description provided for @contacts_ShareContact.
   ///
   /// In en, this message translates to:
-  /// **'Copy contact to Clipboard'**
+  /// **'Copy Contact to Clipboard'**
   String get contacts_ShareContact;
 
   /// No description provided for @contacts_ShareContactZeroHop.
   ///
   /// In en, this message translates to:
-  /// **'Share contact by advert'**
+  /// **'Share Contact by Advert'**
   String get contacts_ShareContactZeroHop;
 
   /// No description provided for @contacts_zeroHopContactAdvertSent.
@@ -12098,7 +12098,7 @@ abstract class AppLocalizations {
   /// No description provided for @map_requestLocation.
   ///
   /// In en, this message translates to:
-  /// **'Update location'**
+  /// **'Update Location'**
   String get map_requestLocation;
 
   /// No description provided for @map_locationUpdated.
@@ -16555,6 +16555,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Run commands on this companion radio'**
   String get settings_companionCliSubtitle;
+
+  /// No description provided for @contactPage_chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get contactPage_chat;
+
+  /// No description provided for @contactPage_join.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get contactPage_join;
+
+  /// No description provided for @contactPage_manage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage'**
+  String get contactPage_manage;
+
+  /// No description provided for @contactPage_trace.
+  ///
+  /// In en, this message translates to:
+  /// **'Trace'**
+  String get contactPage_trace;
+
+  /// No description provided for @contactPage_connection.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection'**
+  String get contactPage_connection;
+
+  /// No description provided for @contactPage_contact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact'**
+  String get contactPage_contact;
+
+  /// No description provided for @contactPage_groups.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups'**
+  String get contactPage_groups;
+
+  /// No description provided for @contactPage_groupsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get contactPage_groupsNone;
+
+  /// No description provided for @contactPage_groupsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No groups yet. Create one from the group menu in Contacts.'**
+  String get contactPage_groupsEmpty;
+
+  /// Section title above switches for what this contact can request from the user's radio (battery, location, sensors)
+  ///
+  /// In en, this message translates to:
+  /// **'This contact may read'**
+  String get contactPage_mayRead;
+
+  /// Section title above tools that become available after logging in to a repeater or room
+  ///
+  /// In en, this message translates to:
+  /// **'After login'**
+  String get contactPage_afterLogin;
 }
 
 class _AppLocalizationsDelegate

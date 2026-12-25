@@ -14,10 +14,10 @@ import 'package:meshcore_open/connector/meshcore_protocol.dart';
 import 'package:meshcore_open/l10n/app_localizations.dart';
 import 'package:meshcore_open/models/contact.dart';
 import 'package:meshcore_open/models/path_selection.dart';
+import 'package:meshcore_open/screens/contact_screen.dart';
 import 'package:meshcore_open/screens/coordinate_map_screen.dart';
 import 'package:meshcore_open/screens/node_location_screen.dart';
 import 'package:meshcore_open/screens/repeater_device_info_screen.dart';
-import 'package:meshcore_open/screens/repeater_hub_screen.dart';
 import 'package:meshcore_open/screens/share_contact_screen.dart';
 import 'package:meshcore_open/services/app_settings_service.dart';
 import 'package:meshcore_open/services/map_tile_cache_service.dart';
@@ -657,27 +657,28 @@ void main() {
     expect(find.text(_l10n.repeaterInfo_tapToLoad), findsNWidgets(2));
   });
 
-  testWidgets('the hub offers Device Info except to non-admin room logins', (
-    tester,
-  ) async {
-    Future<bool> shows(int type, {required bool isAdmin}) async {
-      await _pump(
-        tester,
-        _FakeRadio(),
-        RepeaterHubScreen(
-          repeater: _repeater(60, type: type),
-          password: '',
-          isAdmin: isAdmin,
-        ),
-      );
-      await tester.pump(const Duration(seconds: 1));
-      return find.text(_l10n.repeater_deviceInfoSubtitle).evaluate().isNotEmpty;
-    }
+  testWidgets(
+    'the contact page offers Device Info except to non-admin room logins',
+    (tester) async {
+      Future<bool> shows(int type, {required bool isAdmin}) async {
+        await _pump(
+          tester,
+          _FakeRadio(),
+          ContactScreen(
+            key: UniqueKey(),
+            contact: _repeater(60, type: type),
+            login: (password: '', isAdmin: isAdmin),
+          ),
+        );
+        await tester.pump(const Duration(seconds: 1));
+        return find.text(_l10n.settings_deviceInfo).evaluate().isNotEmpty;
+      }
 
-    expect(await shows(advTypeRepeater, isAdmin: false), isTrue);
-    expect(await shows(advTypeRoom, isAdmin: true), isTrue);
-    expect(await shows(advTypeRoom, isAdmin: false), isFalse);
-  });
+      expect(await shows(advTypeRepeater, isAdmin: false), isTrue);
+      expect(await shows(advTypeRoom, isAdmin: true), isTrue);
+      expect(await shows(advTypeRoom, isAdmin: false), isFalse);
+    },
+  );
 
   testWidgets('Share Contact carries a repeater type', (tester) async {
     final repeater = _repeater(70);

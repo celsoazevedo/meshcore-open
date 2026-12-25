@@ -67,7 +67,7 @@
       }
     }
   },
-  "urlImage_enable": "Enable URL images",
+  "urlImage_enable": "Enable URL Images",
   "urlImage_possible": "Possible URL image; enable it in Settings.",
   "urlImage_disabledInAppSettings": "Turned off in app settings",
   "common_reboot": "Reboot",
@@ -354,7 +354,7 @@
   "settings_telemetryBaseMode": "Who can request battery and status",
   "settings_telemetryLocationMode": "Who can request my location",
   "settings_telemetryEnvironmentMode": "Who can request sensor data",
-  "settings_telemetryPerContactHint": "To allow a specific contact, open their chat and choose Contact Settings from the menu.",
+  "settings_telemetryPerContactHint": "To allow a specific contact, open their chat and choose Contact Info from the menu.",
   "settings_advertLocation": "Advert Location",
   "settings_advertLocationSubtitle": "Include location in advert.",
   "settings_autoZeroHopAdvertOnGpsUpdate": "Auto Zero-Hop Advert On GPS Update",
@@ -573,7 +573,7 @@
     }
   },
   "themes_importFileNone": "No themes found in that file",
-  "chatBackground_title": "Chat background",
+  "chatBackground_title": "Chat Background",
   "chatBackground_thisChatOnly": "Only for this chat",
   "chatBackground_themeOverrides": "Your theme \"{name}\" sets the background in every chat. Turn that off in the theme to use this one.",
   "@chatBackground_themeOverrides": {
@@ -910,7 +910,7 @@
       }
     }
   },
-  "contacts_removeFromContacts": "Remove from contacts",
+  "contacts_removeFromContacts": "Remove from Contacts",
   "contacts_removeFromContactsConfirm": "{contactName} will move to Discovered contacts. Chat history will be deleted.",
   "@contacts_removeFromContactsConfirm": {
     "placeholders": {
@@ -3444,8 +3444,8 @@
   "contacts_qrFromGallery": "Scan QR from Gallery",
   "contacts_noQrCodeFound": "No QR code found in the selected image.",
   "contacts_qrGalleryFailed": "Could not open the gallery.",
-  "contacts_ShareContact": "Copy contact to Clipboard",
-  "contacts_ShareContactZeroHop": "Share contact by advert",
+  "contacts_ShareContact": "Copy Contact to Clipboard",
+  "contacts_ShareContactZeroHop": "Share Contact by Advert",
   "contacts_zeroHopContactAdvertSent": "Sent contact by advert.",
   "contacts_zeroHopContactAdvertFailed": "Failed to send contact.",
   "contacts_contactAdvertCopied": "Advert copied to Clipboard.",
@@ -4220,7 +4220,7 @@
   "@map_sharedMarkerSemantics": {"placeholders": {"label": {"type": "String"}}},
   "map_nodeMarkerSemantics": "{name}, {type}, {status}",
   "@map_nodeMarkerSemantics": {"placeholders": {"name": {"type": "String"}, "type": {"type": "String"}, "status": {"type": "String"}}},
-  "map_requestLocation": "Update location",
+  "map_requestLocation": "Update Location",
   "map_locationUpdated": "Location updated",
   "map_locationNotShared": "{name} replied without a location",
   "@map_locationNotShared": {"placeholders": {"name": {"type": "String"}}},
@@ -5946,5 +5946,22 @@
   "companionCli_title": "Companion CLI",
   "companionCli_noReply": "No reply received.",
   "companionCli_requiresFirmware": "Requires firmware v1.18+ (ver code 14+)",
-  "settings_companionCliSubtitle": "Run commands on this companion radio"
+  "settings_companionCliSubtitle": "Run commands on this companion radio",
+  "contactPage_chat": "Chat",
+  "contactPage_join": "Join",
+  "contactPage_manage": "Manage",
+  "contactPage_trace": "Trace",
+  "contactPage_connection": "Connection",
+  "contactPage_contact": "Contact",
+  "contactPage_groups": "Groups",
+  "contactPage_groupsNone": "None",
+  "contactPage_groupsEmpty": "No groups yet. Create one from the group menu in Contacts.",
+  "contactPage_mayRead": "This contact may read",
+  "@contactPage_mayRead": {
+    "description": "Section title above switches for what this contact can request from the user's radio (battery, location, sensors)"
+  },
+  "contactPage_afterLogin": "After login",
+  "@contactPage_afterLogin": {
+    "description": "Section title above tools that become available after logging in to a repeater or room"
+  }
 }

@@ -260,7 +260,7 @@
   "settings_telemetryBaseMode": "Kdo se může ptát na baterii a stav",
   "settings_telemetryLocationMode": "Kdo se může ptát na mou polohu",
   "settings_telemetryEnvironmentMode": "Kdo se může ptát na data senzorů",
-  "settings_telemetryPerContactHint": "Chcete-li konkrétní kontakt povolit, otevřete jeho chat a v nabídce zvolte Nastavení kontaktu.",
+  "settings_telemetryPerContactHint": "Chcete-li konkrétní kontakt povolit, otevřete jeho chat a v nabídce zvolte Informace o kontaktu.",
   "settings_advertLocation": "Poloha v advertu",
   "settings_advertLocationSubtitle": "Zahrnout polohu do advertu.",
   "settings_autoZeroHopAdvertOnGpsUpdate": "Automatický advert s nulovým skokem při aktualizaci GPS",

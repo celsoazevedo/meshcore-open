@@ -237,7 +237,7 @@
   "settings_telemetryBaseMode": "Quem pode pedir bateria e estado",
   "settings_telemetryLocationMode": "Quem pode pedir a minha localização",
   "settings_telemetryEnvironmentMode": "Quem pode pedir dados de sensores",
-  "settings_telemetryPerContactHint": "Para permitir um contacto específico, abra a conversa e escolha Definições do contacto no menu.",
+  "settings_telemetryPerContactHint": "Para permitir um contacto específico, abra a conversa e escolha Info do contacto no menu.",
   "settings_advertLocation": "Localização no anúncio",
   "settings_advertLocationSubtitle": "Incluir localização no anúncio.",
   "settings_autoZeroHopAdvertOnGpsUpdate": "Anúncio Zero Hop automático ao atualizar GPS",

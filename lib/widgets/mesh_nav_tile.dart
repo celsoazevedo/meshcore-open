@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/mesh_theme.dart';
 import '../theme/theme_icons.dart';
 
 /// Title style of settings rows: [MeshNavTile] and, through
@@ -40,6 +41,10 @@ class MeshNavTile extends StatelessWidget {
   final ThemeIconSlot? iconSlot;
   final String title;
   final String? subtitle;
+
+  /// Current value, in mono at the end of the title line. It moves under the
+  /// title when both don't fit.
+  final String? value;
   final VoidCallback? onTap;
   final Color? titleColor;
   final Color? iconColor;
@@ -58,6 +63,7 @@ class MeshNavTile extends StatelessWidget {
     this.iconSlot,
     required this.title,
     this.subtitle,
+    this.value,
     this.onTap,
     this.titleColor,
     this.iconColor,
@@ -75,6 +81,10 @@ class MeshNavTile extends StatelessWidget {
     final textTheme = theme.textTheme;
     final enabled = onTap != null;
     final effectiveIconColor = iconColor ?? scheme.onSurfaceVariant;
+    final titleText = Text(
+      title,
+      style: meshTileTitleStyle(theme)?.copyWith(color: titleColor),
+    );
 
     final row = Row(
       children: [
@@ -84,12 +94,30 @@ class MeshNavTile extends StatelessWidget {
         const SizedBox(width: 16),
         Expanded(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: value == null
+                ? CrossAxisAlignment.start
+                : CrossAxisAlignment.stretch,
             children: [
-              Text(
-                title,
-                style: meshTileTitleStyle(theme)?.copyWith(color: titleColor),
-              ),
+              if (value == null)
+                titleText
+              else
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  children: [
+                    titleText,
+                    Text(
+                      value!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: MeshTheme.mono(
+                        fontSize: 14,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
               if (subtitle != null) ...[
                 const SizedBox(height: 2),
                 Text(

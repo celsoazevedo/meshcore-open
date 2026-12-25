@@ -3113,7 +3113,7 @@
   "settings_regionDefault": "Domyślny region",
   "settings_regionDefaultSubtitle": "Używany przez kanały bez własnego regionu",
   "settings_regionDefaultNone": "Brak",
-  "settings_telemetryPerContactHint": "Aby zezwolić konkretnemu kontaktowi, otwórz jego czat i wybierz Ustawienia kontaktów z menu.",
+  "settings_telemetryPerContactHint": "Aby zezwolić konkretnemu kontaktowi, otwórz jego czat i wybierz Informacje kontaktowe z menu.",
   "settings_multiAckSubtitle": "Wysyłaj 2 potwierdzenia (ACK) zamiast 1, gdy potwierdzenie wraca ścieżką bezpośrednią. Zwiększa niezawodność, ale zużywa więcej czasu w eterze.",
   "settings_presetCustom": "Niestandardowy",
   "settings_txPowerRangeHelper": "{min} do {max} dBm",

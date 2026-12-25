@@ -75,7 +75,7 @@ See the [user documentation](documentation/README.md), [connection guide](docume
 - **Device Settings**: Configure radio parameters, power settings, and network options
 - **Battery Monitoring**: Real-time battery status with chemistry-specific voltage curves
 
-### Repeater Hub
+### Repeater Management
 
 - **CLI Access**: Full command-line interface to repeater nodes
 - **Settings Management**: Configure repeater behavior, power limits, and network settings
@@ -103,7 +103,7 @@ See the [user documentation](documentation/README.md), [connection guide](docume
 | Mesh Network       | ✅                | ✅        | ✅   | ✅      | ✅    | ✅                                |
 | Map & Location     | ✅                | ✅        | ✅   | ✅      | ✅    | ✅                                |
 | Device Management  | ✅                | ✅        | ✅   | ✅      | ✅    | ✅                                |
-| Repeater Hub       | ✅                | ✅        | ✅   | ✅      | ✅    | ✅                                |
+| Repeater Management | ✅                | ✅        | ✅   | ✅      | ✅    | ✅                                |
 | Notification replies | ✅<br>(incl. watches; Android Auto optional) | ❌ | ❌ | ❌ | ❌ | ❌                              |
 
 The matrix describes implemented functionality, not a guarantee that every feature has been tested on every device. Web device connections use Web Bluetooth or Web Serial and need a secure origin. The app checks for each API rather than the browser's name: the USB tab needs Web Serial and the Bluetooth tab needs Web Bluetooth; where Web Bluetooth is there but switched off, the Bluetooth tab says so instead of offering Scan. Web Bluetooth is on by default in Chrome on Windows, macOS, ChromeOS and Android and in Edge on Windows and macOS; on Linux and in Brave it is behind a browser flag. The browser asks which radio to use after every page load, and pairing is done by the system or the browser. Image inference and translation require native runtimes and are unavailable on web. Android APKs currently include only `arm64-v8a`; the minimum Android API follows the Flutter SDK used to build.
@@ -381,7 +381,7 @@ lib/
 │   ├── channels_screen.dart     # Public channels
 │   ├── map_screen.dart          # Network visualization map
 │   ├── settings_screen.dart     # Device settings
-│   └── repeater_hub_screen.dart # Repeater management
+│   └── contact_screen.dart      # One contact: actions, settings, repeater tools
 ├── models/
 │   ├── contact.dart             # Contact data model
 │   ├── message.dart             # Message data structure

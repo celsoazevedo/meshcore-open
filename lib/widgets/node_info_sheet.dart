@@ -9,8 +9,9 @@ import '../l10n/contact_localization.dart';
 import '../l10n/l10n.dart';
 import '../models/contact.dart';
 import '../screens/chat_screen.dart';
-import '../screens/repeater_hub_screen.dart';
+import '../screens/contact_screen.dart';
 import '../theme/mesh_theme.dart';
+import '../utils/radio_guard.dart';
 import 'mesh_ui.dart';
 import 'repeater_login_dialog.dart';
 import 'room_login_dialog.dart';
@@ -95,20 +96,21 @@ class NodeInfoRow extends StatelessWidget {
   }
 }
 
-/// Repeater login, then the repeater hub on success.
+/// Repeater login, then its contact page with the tools.
 void showRepeaterLoginDialog(BuildContext context, Contact repeater) {
+  if (!ensureRadioConnected(context)) return;
   showDialog(
     context: context,
-    builder: (context) => RepeaterLoginDialog(
+    builder: (_) => RepeaterLoginDialog(
       repeater: repeater,
       onLogin: (password, isAdmin) {
+        if (!context.mounted) return;
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => RepeaterHubScreen(
-              repeater: repeater,
-              password: password,
-              isAdmin: isAdmin,
+            builder: (context) => ContactScreen(
+              contact: repeater,
+              login: (password: password, isAdmin: isAdmin),
             ),
           ),
         );
@@ -117,17 +119,20 @@ void showRepeaterLoginDialog(BuildContext context, Contact repeater) {
   );
 }
 
-/// Room login, then the room chat (or the hub when [manage] is set).
+/// Room login, then the room chat (or its contact page with the tools when
+/// [manage] is set).
 void showRoomLoginDialog(
   BuildContext context,
   Contact room, {
   bool manage = false,
 }) {
+  if (!ensureRadioConnected(context)) return;
   showDialog(
     context: context,
-    builder: (context) => RoomLoginDialog(
+    builder: (_) => RoomLoginDialog(
       room: room,
       onLogin: (password, isAdmin) {
+        if (!context.mounted) return;
         final connector = context.read<MeshCoreConnector>();
         final unread = connector.getUnreadCountForContactKey(room.publicKeyHex);
         connector.markContactRead(room.publicKeyHex);
@@ -135,10 +140,9 @@ void showRoomLoginDialog(
           context,
           MaterialPageRoute(
             builder: (context) => manage
-                ? RepeaterHubScreen(
-                    repeater: room,
-                    password: password,
-                    isAdmin: isAdmin,
+                ? ContactScreen(
+                    contact: room,
+                    login: (password: password, isAdmin: isAdmin),
                   )
                 : ChatScreen(contact: room, initialUnreadCount: unread),
           ),

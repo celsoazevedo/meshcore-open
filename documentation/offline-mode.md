@@ -23,13 +23,13 @@ After a connection made from Connect a radio or review mode, the app shows Chann
 
 ## What is available offline
 
-Available: reading, scrolling, opening chats, search and jump, copy, message details and paths, path maps, translating a message for reading, notification mode, marking channels read, chat background, text size, channel region labels, contact groups, Device Info (what the app remembers about the last radio) and Share Contact, app settings, message filter settings, themes and language.
+Available: reading, scrolling, opening chats, search and jump, copy, message details and paths, path maps, translating a message for reading, notification mode, marking channels read, chat background, text size, channel region labels, contact groups, contact pages, Device Info (what the app remembers about the last radio) and Share Contact, app settings, message filter settings, themes and language.
 
 Unavailable (shown disabled or hidden):
 
 - Sending: messages, reactions, replies, resend, GIFs, images, location and contact sharing, map pins.
 - Channels: add, edit, delete, join or leave a community, pull to refresh.
-- Contacts: add (clipboard, QR, discovered), remove, favourite, share, adverts, path trace, forget path, discovered-contact import/export and delete.
+- Contacts: add (clipboard, QR, discovered), remove, favourite, telemetry permissions, share, adverts, path trace, forget path, discovered-contact import/export and delete.
 - Repeaters and rooms: login, management and telemetry. Tapping a room opens its saved chat without a login, read-only.
 - Region fetching, radio settings and other radio commands in Settings.
 - Changing stored history: clear chat, delete messages, bulk delete, mark spam / not spam (also in the Filtered Messages list).

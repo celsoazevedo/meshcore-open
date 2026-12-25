@@ -18,8 +18,7 @@ import '../widgets/neighbors_map_view.dart';
 import '../widgets/routing_sheet.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../l10n/app_localizations.dart';
-import '../widgets/repeater_login_dialog.dart';
-import 'repeater_hub_screen.dart';
+import '../widgets/node_info_sheet.dart';
 
 class NeighborsScreen extends StatefulWidget {
   final Contact repeater;
@@ -730,27 +729,7 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
     );
   }
 
-  /// Opens a resolved neighbor the same way the contacts list does:
-  /// repeaters go through the login dialog to the repeater hub.
-  void _openNeighbor(Contact contact) {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => RepeaterLoginDialog(
-        repeater: contact,
-        onLogin: (password, isAdmin) {
-          if (!mounted) return;
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => RepeaterHubScreen(
-                repeater: contact,
-                password: password,
-                isAdmin: isAdmin,
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
+  /// Opens a resolved neighbor: the login dialog, then its contact page.
+  void _openNeighbor(Contact contact) =>
+      showRepeaterLoginDialog(context, contact);
 }

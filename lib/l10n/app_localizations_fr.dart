@@ -849,7 +849,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settings_telemetryPerContactHint =>
-      'Pour autoriser un contact spécifique, ouvrez son chat et choisissez Paramètres de contact dans le menu.';
+      'Pour autoriser un contact spécifique, ouvrez son chat et choisissez Informations de contact dans le menu.';
 
   @override
   String get settings_advertLocation => 'Localisation de l\'annonce';
@@ -10042,4 +10042,38 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get settings_companionCliSubtitle =>
       'Run commands on this companion radio';
+
+  @override
+  String get contactPage_chat => 'Chat';
+
+  @override
+  String get contactPage_join => 'Join';
+
+  @override
+  String get contactPage_manage => 'Manage';
+
+  @override
+  String get contactPage_trace => 'Trace';
+
+  @override
+  String get contactPage_connection => 'Connection';
+
+  @override
+  String get contactPage_contact => 'Contact';
+
+  @override
+  String get contactPage_groups => 'Groups';
+
+  @override
+  String get contactPage_groupsNone => 'None';
+
+  @override
+  String get contactPage_groupsEmpty =>
+      'No groups yet. Create one from the group menu in Contacts.';
+
+  @override
+  String get contactPage_mayRead => 'This contact may read';
+
+  @override
+  String get contactPage_afterLogin => 'After login';
 }

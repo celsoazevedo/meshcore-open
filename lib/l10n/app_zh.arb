@@ -2974,7 +2974,7 @@
   "settings_regionDefault": "默认地区",
   "settings_regionDefaultSubtitle": "用于未设置自己地区的频道",
   "settings_regionDefaultNone": "无",
-  "settings_telemetryPerContactHint": "要允许特定联系人，请打开其聊天并从菜单中选择“联系人设置”。",
+  "settings_telemetryPerContactHint": "要允许特定联系人，请打开其聊天并从菜单中选择“联系信息”。",
   "settings_multiAckSubtitle": "当确认（ACK）经直连路径返回时，发送 2 次确认，而不是 1 次。更可靠，但会占用更多空中时间。",
   "settings_presetCustom": "自定义",
   "settings_txPowerRangeHelper": "{min} 至 {max} dBm",

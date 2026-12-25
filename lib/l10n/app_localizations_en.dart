@@ -145,7 +145,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get urlImage_enable => 'Enable URL images';
+  String get urlImage_enable => 'Enable URL Images';
 
   @override
   String get urlImage_possible => 'Possible URL image; enable it in Settings.';
@@ -833,7 +833,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settings_telemetryPerContactHint =>
-      'To allow a specific contact, open their chat and choose Contact Settings from the menu.';
+      'To allow a specific contact, open their chat and choose Contact Info from the menu.';
 
   @override
   String get settings_advertLocation => 'Advert Location';
@@ -1290,7 +1290,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themes_importFileNone => 'No themes found in that file';
 
   @override
-  String get chatBackground_title => 'Chat background';
+  String get chatBackground_title => 'Chat Background';
 
   @override
   String get chatBackground_thisChatOnly => 'Only for this chat';
@@ -1926,7 +1926,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get contacts_removeFromContacts => 'Remove from contacts';
+  String get contacts_removeFromContacts => 'Remove from Contacts';
 
   @override
   String contacts_removeFromContactsConfirm(String contactName) {
@@ -5857,10 +5857,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contacts_qrGalleryFailed => 'Could not open the gallery.';
 
   @override
-  String get contacts_ShareContact => 'Copy contact to Clipboard';
+  String get contacts_ShareContact => 'Copy Contact to Clipboard';
 
   @override
-  String get contacts_ShareContactZeroHop => 'Share contact by advert';
+  String get contacts_ShareContactZeroHop => 'Share Contact by Advert';
 
   @override
   String get contacts_zeroHopContactAdvertSent => 'Sent contact by advert.';
@@ -7175,7 +7175,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get map_requestLocation => 'Update location';
+  String get map_requestLocation => 'Update Location';
 
   @override
   String get map_locationUpdated => 'Location updated';
@@ -9895,4 +9895,38 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settings_companionCliSubtitle =>
       'Run commands on this companion radio';
+
+  @override
+  String get contactPage_chat => 'Chat';
+
+  @override
+  String get contactPage_join => 'Join';
+
+  @override
+  String get contactPage_manage => 'Manage';
+
+  @override
+  String get contactPage_trace => 'Trace';
+
+  @override
+  String get contactPage_connection => 'Connection';
+
+  @override
+  String get contactPage_contact => 'Contact';
+
+  @override
+  String get contactPage_groups => 'Groups';
+
+  @override
+  String get contactPage_groupsNone => 'None';
+
+  @override
+  String get contactPage_groupsEmpty =>
+      'No groups yet. Create one from the group menu in Contacts.';
+
+  @override
+  String get contactPage_mayRead => 'This contact may read';
+
+  @override
+  String get contactPage_afterLogin => 'After login';
 }

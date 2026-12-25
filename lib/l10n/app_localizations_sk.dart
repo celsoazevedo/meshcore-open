@@ -843,7 +843,7 @@ class AppLocalizationsSk extends AppLocalizations {
 
   @override
   String get settings_telemetryPerContactHint =>
-      'Ak chcete povoliť konkrétnemu kontaktu, otvorte jeho chat a v ponuke vyberte Nastavenia kontaktov.';
+      'Ak chcete povoliť konkrétnemu kontaktu, otvorte jeho chat a v ponuke vyberte Kontaktné informácie.';
 
   @override
   String get settings_advertLocation => 'Umiestnenie inzerátu';
@@ -10021,4 +10021,38 @@ class AppLocalizationsSk extends AppLocalizations {
   @override
   String get settings_companionCliSubtitle =>
       'Run commands on this companion radio';
+
+  @override
+  String get contactPage_chat => 'Chat';
+
+  @override
+  String get contactPage_join => 'Join';
+
+  @override
+  String get contactPage_manage => 'Manage';
+
+  @override
+  String get contactPage_trace => 'Trace';
+
+  @override
+  String get contactPage_connection => 'Connection';
+
+  @override
+  String get contactPage_contact => 'Contact';
+
+  @override
+  String get contactPage_groups => 'Groups';
+
+  @override
+  String get contactPage_groupsNone => 'None';
+
+  @override
+  String get contactPage_groupsEmpty =>
+      'No groups yet. Create one from the group menu in Contacts.';
+
+  @override
+  String get contactPage_mayRead => 'This contact may read';
+
+  @override
+  String get contactPage_afterLogin => 'After login';
 }

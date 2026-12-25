@@ -15,6 +15,7 @@ import 'package:meshcore_open/review_mode/review_frames.dart';
 import 'package:meshcore_open/review_mode/review_radio.dart';
 import 'package:meshcore_open/screens/channel_chat_screen.dart';
 import 'package:meshcore_open/screens/chat_screen.dart';
+import 'package:meshcore_open/screens/contact_screen.dart';
 import 'package:meshcore_open/services/app_debug_log_service.dart';
 import 'package:meshcore_open/services/app_settings_service.dart';
 import 'package:meshcore_open/services/ble_debug_log_service.dart';
@@ -183,7 +184,8 @@ void main() {
   );
 
   testWidgets(
-    'DM chat: desktop app switch and dialog close keep reading position',
+    'DM chat: desktop app switch and closing the contact page keep reading '
+    'position',
     (tester) async {
       tester.view.physicalSize = _screen;
       tester.view.devicePixelRatio = 1.0;
@@ -205,13 +207,13 @@ void main() {
       expect(_composer(tester).focusNode.hasFocus, isTrue);
       expect(_list(tester).position.pixels, closeTo(300, 1));
 
-      // Opening and closing a dialog over the chat returns focus without jumping.
+      // Opening and closing a page over the chat returns focus without jumping.
       await tester.tap(find.byIcon(Icons.more_vert));
       await _settle(tester);
       await tester.tap(find.byIcon(Icons.info_outline));
       await _settle(tester);
-      expect(find.byType(AlertDialog), findsOneWidget);
-      Navigator.of(tester.element(find.byType(AlertDialog))).pop();
+      expect(find.byType(ContactScreen), findsOneWidget);
+      Navigator.of(tester.element(find.byType(ContactScreen))).pop();
       await _settle(tester);
 
       expect(_list(tester).position.pixels, closeTo(300, 1));

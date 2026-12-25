@@ -37,6 +37,7 @@ import 'package:meshcore_open/screens/channel_message_path_screen.dart';
 import 'package:meshcore_open/screens/channels_screen.dart';
 import 'package:meshcore_open/screens/chat_screen.dart';
 import 'package:meshcore_open/screens/companion_radio_stats_screen.dart';
+import 'package:meshcore_open/screens/contact_screen.dart';
 import 'package:meshcore_open/screens/contact_settings_screen.dart';
 import 'package:meshcore_open/screens/contacts_screen.dart';
 import 'package:meshcore_open/screens/coordinate_map_screen.dart';
@@ -59,7 +60,6 @@ import 'package:meshcore_open/screens/region_management_screen.dart';
 import 'package:meshcore_open/screens/repeater_cli_screen.dart';
 import 'package:meshcore_open/screens/node_location_screen.dart';
 import 'package:meshcore_open/screens/repeater_device_info_screen.dart';
-import 'package:meshcore_open/screens/repeater_hub_screen.dart';
 import 'package:meshcore_open/screens/repeater_settings_screen.dart';
 import 'package:meshcore_open/screens/repeater_status_screen.dart';
 import 'package:meshcore_open/screens/connect_screen.dart';
@@ -272,7 +272,7 @@ typedef _ScreenBuilder = Widget Function(MeshCoreConnector c);
 /// Screens that open a sheet after the first frame, keyed like [_screens].
 final Map<String, Future<void> Function(WidgetTester t, MeshCoreConnector c)>
 _interactions = {
-  'Contacts options sheet': (t, _) async {
+  'Contact page from the list': (t, _) async {
     // At large text the first contact can start below the fold.
     await t.drag(find.byType(RefreshIndicator), const Offset(0, -150));
     await t.pump(const Duration(milliseconds: 500));
@@ -299,6 +299,9 @@ _interactions = {
   },
   // Lays out the sections below the first screen.
   'DeviceInfo scrolled': (t, _) async {
+    await t.drag(find.byType(ListView), const Offset(0, -3000));
+  },
+  'Contact chat scrolled': (t, _) async {
     await t.drag(find.byType(ListView), const Offset(0, -3000));
   },
   'Routing sheet': (t, c) async {
@@ -352,7 +355,7 @@ _interactions = {
 };
 
 final Map<String, _ScreenBuilder> _screens = {
-  'Contacts options sheet': (_) => const ContactsScreen(),
+  'Contact page from the list': (_) => const ContactsScreen(),
   'Contacts add page': (_) => const ContactsScreen(),
   'AddContact': (_) => const AddContactScreen(),
   'Routing sheet': (c) => ChatScreen(contact: _contactOfType(c, advTypeChat)),
@@ -412,10 +415,15 @@ final Map<String, _ScreenBuilder> _screens = {
     return ChannelMessagePathScreen(message: msgs.last);
   },
   'Telemetry': (c) => TelemetryScreen(contact: _contactOfType(c, advTypeChat)),
-  'RepeaterHub': (c) => RepeaterHubScreen(
-    repeater: _contactOfType(c, advTypeRepeater),
-    password: '',
-    isAdmin: true,
+  'Contact chat': (c) => ContactScreen(contact: _contactOfType(c, advTypeChat)),
+  'Contact chat scrolled': (c) =>
+      ContactScreen(contact: _contactOfType(c, advTypeChat)),
+  'Contact room': (c) => ContactScreen(contact: _contactOfType(c, advTypeRoom)),
+  'Contact repeater': (c) =>
+      ContactScreen(contact: _contactOfType(c, advTypeRepeater)),
+  'Contact repeater admin': (c) => ContactScreen(
+    contact: _contactOfType(c, advTypeRepeater),
+    login: (password: '', isAdmin: true),
   ),
   'RepeaterDeviceInfo': (c) => RepeaterDeviceInfoScreen(
     repeater: _contactOfType(c, advTypeRepeater),

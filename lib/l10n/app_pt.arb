@@ -2969,7 +2969,7 @@
   "settings_regionDefault": "Região padrão",
   "settings_regionDefaultSubtitle": "Usada pelos canais sem região própria",
   "settings_regionDefaultNone": "Nenhuma",
-  "settings_telemetryPerContactHint": "Para permitir um contato específico, abra o chat dele e escolha Configurações de Contato no menu.",
+  "settings_telemetryPerContactHint": "Para permitir um contato específico, abra o chat dele e escolha Informações de Contato no menu.",
   "settings_multiAckSubtitle": "Enviar 2 confirmações (ACKs) em vez de 1 quando a confirmação volta por um caminho direto. Mais confiável, mas usa mais tempo de transmissão.",
   "settings_presetCustom": "Personalizado",
   "settings_txPowerRangeHelper": "{min} a {max} dBm",

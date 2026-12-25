@@ -20,6 +20,7 @@ import 'package:meshcore_open/models/message.dart';
 import 'package:meshcore_open/screens/channel_chat_screen.dart';
 import 'package:meshcore_open/screens/channels_screen.dart';
 import 'package:meshcore_open/screens/chat_screen.dart';
+import 'package:meshcore_open/screens/contact_screen.dart';
 import 'package:meshcore_open/screens/contacts_screen.dart';
 import 'package:meshcore_open/services/app_debug_log_service.dart';
 import 'package:meshcore_open/services/app_settings_service.dart';
@@ -577,7 +578,10 @@ void main() {
         RightClickMenuArea.debugBrowserMenuOff,
         platform == _Platform.desktopBrowser,
       );
-      expect(find.byType(BottomSheet), desktop ? findsOneWidget : findsNothing);
+      expect(
+        find.byType(ContactScreen),
+        desktop ? findsOneWidget : findsNothing,
+      );
 
       await _clear(tester);
       await _pump(tester, (_) => const ChannelsScreen());

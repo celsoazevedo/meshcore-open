@@ -801,7 +801,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settings_telemetryPerContactHint =>
-      '特定の連絡先に許可するには、そのチャットを開いてメニューから「連絡先設定」を選択してください。';
+      '特定の連絡先に許可するには、そのチャットを開いてメニューから「連絡先」を選択してください。';
 
   @override
   String get settings_advertLocation => 'アドバート位置';
@@ -9589,4 +9589,38 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get settings_companionCliSubtitle =>
       'Run commands on this companion radio';
+
+  @override
+  String get contactPage_chat => 'Chat';
+
+  @override
+  String get contactPage_join => 'Join';
+
+  @override
+  String get contactPage_manage => 'Manage';
+
+  @override
+  String get contactPage_trace => 'Trace';
+
+  @override
+  String get contactPage_connection => 'Connection';
+
+  @override
+  String get contactPage_contact => 'Contact';
+
+  @override
+  String get contactPage_groups => 'Groups';
+
+  @override
+  String get contactPage_groupsNone => 'None';
+
+  @override
+  String get contactPage_groupsEmpty =>
+      'No groups yet. Create one from the group menu in Contacts.';
+
+  @override
+  String get contactPage_mayRead => 'This contact may read';
+
+  @override
+  String get contactPage_afterLogin => 'After login';
 }

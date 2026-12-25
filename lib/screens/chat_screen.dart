@@ -33,7 +33,6 @@ import '../widgets/chat_search_results.dart';
 import '../models/channel_message.dart';
 import '../models/bookmarked_message.dart';
 import '../models/contact.dart';
-import '../l10n/contact_localization.dart';
 import '../models/message.dart';
 import '../services/app_settings_service.dart';
 import '../services/chat_text_scale_service.dart';
@@ -51,9 +50,9 @@ import 'bookmarks_screen.dart';
 import 'channel_chat_screen.dart';
 import 'channel_message_path_screen.dart';
 import 'chat_compression_screen.dart';
+import 'contact_screen.dart';
 import 'contacts_screen.dart' show confirmRemoveContact;
 import 'map_screen.dart';
-import 'repeater_hub_screen.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/gif_message.dart';
 import '../widgets/jump_to_bottom_button.dart';
@@ -468,10 +467,18 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              contact.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                            Semantics(
+                              button: true,
+                              hint: context.l10n.contact_info,
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: _openContactPage,
+                                child: Text(
+                                  contact.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
                             ),
                             GestureDetector(
                               behavior: HitTestBehavior.opaque,
@@ -541,11 +548,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                     contact: contact,
                                   );
                                 case 'info':
-                                  _showContactInfo(context);
+                                  _openContactPage();
                                 case 'compression':
-                                  _openCompressionScreen();
-                                case 'settings':
-                                  _showContactSettings(context);
+                                  openContactCompression(
+                                    context,
+                                    widget.contact.publicKeyHex,
+                                  );
                                 case 'showBookmarks':
                                   Navigator.push(
                                     context,
@@ -583,7 +591,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                     connector,
                                     contact,
                                     onRemoved: () {
-                                      if (mounted) Navigator.of(context).pop();
+                                      if (mounted) {
+                                        Navigator.of(context).pop(true);
+                                      }
                                     },
                                   );
                               }
@@ -632,13 +642,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                       ),
                                     ),
                                   ),
-                                ),
-                              ),
-                              PopupMenuItem(
-                                value: 'settings',
-                                child: MeshMenuItemRow(
-                                  icon: Icons.settings,
-                                  label: context.l10n.contact_settings,
                                 ),
                               ),
                               PopupMenuItem(
@@ -730,31 +733,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   /// Compression is stored on this phone per contact, so it can change
   /// while the radio is offline.
-  void _openCompressionScreen() {
-    final keyHex = widget.contact.publicKeyHex;
-    final connector = context.read<MeshCoreConnector>();
-    final settingsService = context.read<AppSettingsService>();
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => ChatCompressionScreen(
-          listenable: Listenable.merge([connector, settingsService]),
-          read: () => ChatCompressionState(
-            mode: connector.contactCompressionMode(keyHex),
-            enabled: true,
-            profiles: settingsService.settings.cyr2latProfiles,
-            profileId: connector.getContactCyr2LatProfileId(keyHex),
-            defaultProfileId: settingsService.settings.selectedCyr2latProfileId,
-          ),
-          onModeChanged: (mode) =>
-              connector.setContactCompressionMode(keyHex, mode),
-          onProfileChanged: (id) =>
-              connector.setContactCyr2LatProfileId(keyHex, id),
-        ),
-      ),
-    );
-  }
-
   Widget _buildEmptyState() {
     return EmptyState(
       icon: Icons.chat_bubble_outline,
@@ -1225,214 +1203,24 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         room: room,
         onLogin: (password, isAdmin) {
           if (!mounted) return;
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => RepeaterHubScreen(
-                repeater: room,
-                password: password,
-                isAdmin: isAdmin,
-              ),
-            ),
-          );
+          _openContactPage(login: (password: password, isAdmin: isAdmin));
         },
       ),
     );
   }
 
-  void _showContactInfo(BuildContext context) {
-    final connector = Provider.of<MeshCoreConnector>(context, listen: false);
-    final contact = _resolveContact(connector);
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: SelectableText(contact.name),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildInfoRow(
-                context.l10n.chat_type,
-                contact.typeLabel(context.l10n),
-              ),
-              _buildInfoRow(
-                context.l10n.chat_path,
-                contact.pathLabel(
-                  context.l10n,
-                  pathHashByteWidth: connector.pathHashByteWidth,
-                ),
-              ),
-              _buildInfoRow(
-                context.l10n.contact_lastSeen,
-                _formatContactLastMessage(contact.lastMessageAt),
-              ),
-              if (contact.hasLocation)
-                _buildInfoRow(
-                  context.l10n.chat_location,
-                  '${contact.latitude?.toStringAsFixed(4)}, ${contact.longitude?.toStringAsFixed(4)}',
-                ),
-              _buildInfoRow(context.l10n.chat_publicKey, contact.publicKeyHex),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(context.l10n.common_close),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showContactSettings(BuildContext context) {
-    final connector = Provider.of<MeshCoreConnector>(context, listen: false);
-    // The live contact carries the current telemetry flags; widget.contact
-    // is the snapshot this screen was opened with.
-    final contact = _resolveContact(connector);
-    bool urlImagesEnabled = connector.isContactUrlImagesEnabled(
-      contact.publicKeyHex,
-    );
-    final loadLinkImages = context
-        .read<AppSettingsService>()
-        .settings
-        .loadLinkImages;
-    bool teleBaseEnabled = contact.teleBaseEnabled;
-    bool teleLocEnabled = contact.teleLocEnabled;
-    bool teleEnvEnabled = contact.teleEnvEnabled;
-    // Each toggle is committed immediately, like the link-image switch, so
-    // dismissing the dialog by tapping outside keeps the change. All three
-    // flags are sent every time so overlapping writes can't undo each other.
-    void commitTelemetryFlags() {
-      connector.setContactFlags(
-        contact,
-        teleBase: teleBaseEnabled,
-        teleLoc: teleLocEnabled,
-        teleEnv: teleEnvEnabled,
-      );
-    }
-
-    showDialog(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: Text(context.l10n.contact_settings),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (contact.hasLocation) ...[
-                  _buildInfoRow(
-                    context.l10n.chat_location,
-                    '${contact.latitude?.toStringAsFixed(4)}, ${contact.longitude?.toStringAsFixed(4)}',
-                  ),
-                  const Divider(height: 8),
-                ],
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(context.l10n.urlImage_enable),
-                  subtitle: loadLinkImages
-                      ? null
-                      : Text(context.l10n.urlImage_disabledInAppSettings),
-                  value: urlImagesEnabled,
-                  onChanged: loadLinkImages
-                      ? (value) {
-                          connector.setContactUrlImagesEnabled(
-                            contact.publicKeyHex,
-                            value,
-                          );
-                          setDialogState(() => urlImagesEnabled = value);
-                        }
-                      : null,
-                ),
-                const Divider(height: 8),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(context.l10n.contact_teleBase),
-                  subtitle: Text(context.l10n.contact_teleBaseSubtitle),
-                  value: teleBaseEnabled,
-                  onChanged: (value) {
-                    setDialogState(() => teleBaseEnabled = value);
-                    commitTelemetryFlags();
-                  },
-                ),
-                const Divider(height: 8),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(context.l10n.contact_teleLoc),
-                  subtitle: Text(context.l10n.contact_teleLocSubtitle),
-                  value: teleLocEnabled,
-                  onChanged: (value) {
-                    setDialogState(() => teleLocEnabled = value);
-                    commitTelemetryFlags();
-                  },
-                ),
-                const Divider(height: 8),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(context.l10n.contact_teleEnv),
-                  subtitle: Text(context.l10n.contact_teleEnvSubtitle),
-                  value: teleEnvEnabled,
-                  onChanged: (value) {
-                    setDialogState(() => teleEnvEnabled = value);
-                    commitTelemetryFlags();
-                  },
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(context.l10n.common_close),
-            ),
-          ],
+  Future<void> _openContactPage({ContactLogin? login}) async {
+    final removed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute<bool>(
+        builder: (_) => ContactScreen(
+          contact: _resolveContact(context.read<MeshCoreConnector>()),
+          login: login,
+          fromChat: true,
         ),
       ),
     );
-  }
-
-  Widget _buildInfoRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 80,
-            child: Text(
-              label,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          Expanded(child: SelectableText(value)),
-        ],
-      ),
-    );
-  }
-
-  String _formatContactLastMessage(DateTime timestamp) {
-    final diff = DateTime.now().difference(timestamp);
-    if (diff.isNegative || diff.inMinutes < 5) {
-      return context.l10n.contacts_lastSeenNow;
-    }
-    if (diff.inMinutes < 60) {
-      return context.l10n.contacts_lastSeenMinsAgo(diff.inMinutes);
-    }
-    if (diff.inHours < 24) {
-      final hours = diff.inHours;
-      return hours == 1
-          ? context.l10n.contacts_lastSeenHourAgo
-          : context.l10n.contacts_lastSeenHoursAgo(hours);
-    }
-    final days = diff.inDays;
-    return days == 1
-        ? context.l10n.contacts_lastSeenDayAgo
-        : context.l10n.contacts_lastSeenDaysAgo(days);
+    if (removed == true && mounted) Navigator.of(context).pop(true);
   }
 
   void _openChat(BuildContext context, Contact contact) {

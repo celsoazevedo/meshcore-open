@@ -3103,7 +3103,7 @@
   "settings_regionDefault": "Région par défaut",
   "settings_regionDefaultSubtitle": "Utilisée par les canaux qui n'ont pas leur propre région",
   "settings_regionDefaultNone": "Aucune",
-  "settings_telemetryPerContactHint": "Pour autoriser un contact spécifique, ouvrez son chat et choisissez Paramètres de contact dans le menu.",
+  "settings_telemetryPerContactHint": "Pour autoriser un contact spécifique, ouvrez son chat et choisissez Informations de contact dans le menu.",
   "settings_multiAckSubtitle": "Envoyer 2 accusés de réception (ACK) au lieu de 1 lorsque l'accusé de réception est renvoyé par un chemin direct. Plus fiable, mais utilise plus de temps d'antenne.",
   "settings_presetCustom": "Personnalisé",
   "settings_txPowerRangeHelper": "{min} à {max} dBm",

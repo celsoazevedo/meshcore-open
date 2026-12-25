@@ -418,18 +418,6 @@ void main() {
         ),
         isTrue,
       );
-
-      // The settings dialog no longer carries the compression switches.
-      await tester.tap(find.text(_l10n.contact_settings).last);
-      await _settle(tester);
-      expect(find.byType(AlertDialog), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byType(AlertDialog),
-          matching: find.textContaining(RegExp('SMAZ|Cyr2Lat')),
-        ),
-        findsNothing,
-      );
       await tester.pumpWidget(const SizedBox());
     });
 

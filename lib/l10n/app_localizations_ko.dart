@@ -802,7 +802,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settings_telemetryPerContactHint =>
-      '특정 연락처에 허용하려면 해당 채팅을 열고 메뉴에서 연락처 설정을 선택하세요.';
+      '특정 연락처에 허용하려면 해당 채팅을 열고 메뉴에서 연락처를 선택하세요.';
 
   @override
   String get settings_advertLocation => '어드버트 위치';
@@ -9602,4 +9602,38 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get settings_companionCliSubtitle =>
       'Run commands on this companion radio';
+
+  @override
+  String get contactPage_chat => 'Chat';
+
+  @override
+  String get contactPage_join => 'Join';
+
+  @override
+  String get contactPage_manage => 'Manage';
+
+  @override
+  String get contactPage_trace => 'Trace';
+
+  @override
+  String get contactPage_connection => 'Connection';
+
+  @override
+  String get contactPage_contact => 'Contact';
+
+  @override
+  String get contactPage_groups => 'Groups';
+
+  @override
+  String get contactPage_groupsNone => 'None';
+
+  @override
+  String get contactPage_groupsEmpty =>
+      'No groups yet. Create one from the group menu in Contacts.';
+
+  @override
+  String get contactPage_mayRead => 'This contact may read';
+
+  @override
+  String get contactPage_afterLogin => 'After login';
 }

@@ -3103,7 +3103,7 @@
   "settings_regionDefault": "既定の地域",
   "settings_regionDefaultSubtitle": "地域が設定されていないチャンネルで使用されます",
   "settings_regionDefaultNone": "なし",
-  "settings_telemetryPerContactHint": "特定の連絡先に許可するには、そのチャットを開いてメニューから「連絡先設定」を選択してください。",
+  "settings_telemetryPerContactHint": "特定の連絡先に許可するには、そのチャットを開いてメニューから「連絡先」を選択してください。",
   "settings_multiAckSubtitle": "確認応答（ACK）を直接経路で返送する場合は、1 つではなく 2 つ送信します。より確実ですが、通信時間を多く使います。",
   "settings_presetCustom": "カスタム",
   "settings_txPowerRangeHelper": "{min}～{max} dBm",

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../connector/meshcore_connector.dart';
 import '../l10n/l10n.dart';
 import '../models/app_settings.dart';
 import '../models/chat_compression_mode.dart';
+import '../services/app_settings_service.dart';
 import '../widgets/adaptive_app_bar_title.dart';
 import '../widgets/mesh_nav_tile.dart';
 import '../widgets/mesh_ui.dart';
@@ -16,6 +19,31 @@ String chatCompressionModeLabel(BuildContext context, ChatCompressionMode m) {
     ChatCompressionMode.smaz => l10n.chatCompression_smaz,
     ChatCompressionMode.cyr2lat => l10n.chatCompression_cyr2lat,
   };
+}
+
+/// Opens the compression page of the contact with [contactKeyHex].
+void openContactCompression(BuildContext context, String contactKeyHex) {
+  final connector = context.read<MeshCoreConnector>();
+  final settingsService = context.read<AppSettingsService>();
+  Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => ChatCompressionScreen(
+        listenable: Listenable.merge([connector, settingsService]),
+        read: () => ChatCompressionState(
+          mode: connector.contactCompressionMode(contactKeyHex),
+          enabled: true,
+          profiles: settingsService.settings.cyr2latProfiles,
+          profileId: connector.getContactCyr2LatProfileId(contactKeyHex),
+          defaultProfileId: settingsService.settings.selectedCyr2latProfileId,
+        ),
+        onModeChanged: (mode) =>
+            connector.setContactCompressionMode(contactKeyHex, mode),
+        onProfileChanged: (id) =>
+            connector.setContactCyr2LatProfileId(contactKeyHex, id),
+      ),
+    ),
+  );
 }
 
 /// What the page shows for one chat, read fresh each time [listenable] fires.

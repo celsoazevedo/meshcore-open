@@ -3103,7 +3103,7 @@
   "settings_regionDefault": "기본 지역",
   "settings_regionDefaultSubtitle": "지역이 설정되지 않은 채널에 사용됩니다",
   "settings_regionDefaultNone": "없음",
-  "settings_telemetryPerContactHint": "특정 연락처에 허용하려면 해당 채팅을 열고 메뉴에서 연락처 설정을 선택하세요.",
+  "settings_telemetryPerContactHint": "특정 연락처에 허용하려면 해당 채팅을 열고 메뉴에서 연락처를 선택하세요.",
   "settings_multiAckSubtitle": "확인 응답(ACK)이 직접 경로로 돌아갈 때 1개 대신 2개 보냅니다. 더 안정적이지만 전송 시간을 더 많이 사용합니다.",
   "settings_presetCustom": "사용자 지정",
   "settings_txPowerRangeHelper": "{min}~{max} dBm",

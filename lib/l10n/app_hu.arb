@@ -3119,7 +3119,7 @@
   "settings_regionDefault": "Alapértelmezett táj",
   "settings_regionDefaultSubtitle": "Azok a csatornák használják, amelyeknek nincs saját tájuk",
   "settings_regionDefaultNone": "Nincs",
-  "settings_telemetryPerContactHint": "Ha engedélyezni szeretne egy adott kapcsolatot, nyissa meg a csevegését, és válassza a menüben a Kapcsolati beállítások lehetőséget.",
+  "settings_telemetryPerContactHint": "Ha engedélyezni szeretne egy adott kapcsolatot, nyissa meg a csevegését, és válassza a menüben az Elérhetőségi adatok lehetőséget.",
   "settings_multiAckSubtitle": "2 nyugtát (ACK) küld 1 helyett, ha a nyugta közvetlen úton megy vissza. Megbízhatóbb, de több adásidőt használ.",
   "settings_presetCustom": "Egyéni",
   "settings_txPowerRangeHelper": "{min}–{max} dBm",

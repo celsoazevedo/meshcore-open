@@ -2964,7 +2964,7 @@
   "settings_regionDefault": "Standardregion",
   "settings_regionDefaultSubtitle": "Används av kanaler som saknar egen region",
   "settings_regionDefaultNone": "Ingen",
-  "settings_telemetryPerContactHint": "För att tillåta en specifik kontakt öppnar du chatten och väljer Kontaktinställningar i menyn.",
+  "settings_telemetryPerContactHint": "För att tillåta en specifik kontakt öppnar du chatten och väljer Kontaktinformation i menyn.",
   "settings_multiAckSubtitle": "Skicka 2 bekräftelser (ACK) i stället för 1 när bekräftelsen går tillbaka via en direkt rutt. Mer tillförlitligt, men använder mer sändningstid.",
   "settings_presetCustom": "Anpassad",
   "settings_txPowerRangeHelper": "{min} till {max} dBm",

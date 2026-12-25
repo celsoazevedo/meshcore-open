@@ -2970,7 +2970,7 @@
   "settings_regionDefault": "Privzeta regija",
   "settings_regionDefaultSubtitle": "Uporabljajo jo kanali brez lastne regije",
   "settings_regionDefaultNone": "Brez",
-  "settings_telemetryPerContactHint": "Da določenemu stiku dovolite, odprite njegov klepet in v meniju izberite Nastavitve stika.",
+  "settings_telemetryPerContactHint": "Da določenemu stiku dovolite, odprite njegov klepet in v meniju izberite Kontaktni podatki.",
   "settings_multiAckSubtitle": "Pošlje 2 potrdili (ACK) namesto 1, ko se potrditev vrača po neposredni poti. Bolj zanesljivo, vendar porabi več časa v etru.",
   "settings_presetCustom": "Po meri",
   "settings_txPowerRangeHelper": "Od {min} do {max} dBm",

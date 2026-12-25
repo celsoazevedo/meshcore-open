@@ -3060,7 +3060,7 @@
   "settings_regionDefault": "Регіон за замовчуванням",
   "settings_regionDefaultSubtitle": "Використовується каналами без власного регіону",
   "settings_regionDefaultNone": "Немає",
-  "settings_telemetryPerContactHint": "Щоб дозволити конкретний контакт, відкрийте його чат і виберіть «Налаштування контактів» в меню.",
+  "settings_telemetryPerContactHint": "Щоб дозволити конкретний контакт, відкрийте його чат і виберіть «Контактна інформація» в меню.",
   "settings_multiAckSubtitle": "Надсилати 2 підтвердження (ACK) замість 1, коли підтвердження повертається прямим маршрутом. Надійніше, але використовує більше часу в ефірі.",
   "settings_presetCustom": "Власний",
   "settings_txPowerRangeHelper": "від {min} до {max} dBm",

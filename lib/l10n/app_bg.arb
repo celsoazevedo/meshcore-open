@@ -3080,7 +3080,7 @@
   "settings_regionDefault": "Регион по подразбиране",
   "settings_regionDefaultSubtitle": "Използва се от канали без собствен регион",
   "settings_regionDefaultNone": "Няма",
-  "settings_telemetryPerContactHint": "За да разрешите конкретен контакт, отворете чата му и изберете „Настройки за контакти“ от менюто.",
+  "settings_telemetryPerContactHint": "За да разрешите конкретен контакт, отворете чата му и изберете „Контактна информация“ от менюто.",
   "settings_multiAckSubtitle": "Изпраща 2 потвърждения (ACK) вместо 1, когато потвърждението се връща по директен път. По-надеждно, но използва повече време в ефира.",
   "settings_presetCustom": "Персонализиран",
   "settings_txPowerRangeHelper": "от {min} до {max} dBm",

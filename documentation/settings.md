@@ -113,7 +113,7 @@ The location is shown on the map, used when you share your location, and sent in
 ### Privacy
 - **Advert Location**: include the node's location in adverts. When on, **Auto Zero-Hop Advert On GPS Update** (app setting) expands below it
 - **Multi-ACKs**: the radio sends 2 acknowledgments (ACKs) instead of 1 when the ACK goes back over a direct path. Messages received by flood, or with no known route back, still get one. More reliable, more airtime
-- **Telemetry**: an info box explains that per-contact permissions are in each chat's Contact Settings; then the Base, Location and Environment modes (Deny All / Allow by Contact / Allow All)
+- **Telemetry**: an info box explains that per-contact permissions are on each [contact's page](contacts.md#contact-page); then the Base, Location and Environment modes (Deny All / Allow by Contact / Allow All)
 
 ---
 

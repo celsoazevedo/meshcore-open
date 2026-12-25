@@ -3215,7 +3215,7 @@
   "settings_regionDefault": "Standardregion",
   "settings_regionDefaultSubtitle": "Wird von Kanälen ohne eigene Region verwendet",
   "settings_regionDefaultNone": "Keine",
-  "settings_telemetryPerContactHint": "Um einen bestimmten Kontakt zuzulassen, öffnen Sie den zugehörigen Chat und wählen Sie im Menü Kontakteinstellungen aus.",
+  "settings_telemetryPerContactHint": "Um einen bestimmten Kontakt zuzulassen, öffnen Sie den zugehörigen Chat und wählen Sie im Menü Kontaktinformationen aus.",
   "settings_multiAckSubtitle": "Sendet 2 Bestätigungen (ACKs) statt 1, wenn die Bestätigung über einen direkten Pfad zurückgeht. Zuverlässiger, verbraucht aber mehr Sendezeit.",
   "settings_presetCustom": "Benutzerdefiniert",
   "settings_txPowerRangeHelper": "{min} bis {max} dBm",

@@ -16,6 +16,7 @@ import 'package:meshcore_open/models/contact.dart';
 import 'package:meshcore_open/models/message.dart';
 import 'package:meshcore_open/screens/channels_screen.dart';
 import 'package:meshcore_open/screens/chat_screen.dart';
+import 'package:meshcore_open/screens/contact_screen.dart';
 import 'package:meshcore_open/screens/contacts_screen.dart';
 import 'package:meshcore_open/services/app_debug_log_service.dart';
 import 'package:meshcore_open/services/app_settings_service.dart';
@@ -443,8 +444,8 @@ void main() {
     await tester.longPress(find.text('Amy'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.byType(BottomSheet), findsOneWidget);
-    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+    expect(find.byType(ContactScreen), findsOneWidget);
+    Navigator.of(tester.element(find.byType(ContactScreen))).pop();
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Amy'));

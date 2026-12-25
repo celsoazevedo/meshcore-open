@@ -2384,7 +2384,7 @@
   "settings_regionDefault": "Регион по умолчанию",
   "settings_regionDefaultSubtitle": "Используется каналами без собственного региона",
   "settings_regionDefaultNone": "Нет",
-  "settings_telemetryPerContactHint": "Чтобы разрешить конкретный контакт, откройте его чат и выберите «Настройки контактов» в меню.",
+  "settings_telemetryPerContactHint": "Чтобы разрешить конкретный контакт, откройте его чат и выберите «Контактная информация» в меню.",
   "settings_multiAckSubtitle": "Отправлять 2 подтверждения (ACK) вместо 1, когда подтверждение возвращается по прямому маршруту. Надёжнее, но расходует больше времени в эфире.",
   "settings_presetCustom": "Пользовательский",
   "settings_txPowerRangeHelper": "от {min} до {max} dBm",

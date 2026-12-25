@@ -7,10 +7,12 @@ Repeater Management provides tools for administering MeshCore repeater and room 
 ## How to Access
 
 From the Contacts screen:
-1. Long-press a **Repeater** or **Room** contact
-2. Select "Manage Repeater" or "Room Management"
-3. Enter the admin password in the login dialog
-4. Navigate to the Repeater Hub Screen
+1. Tap a **Repeater**, or long-press a **Room**, to open its [contact page](contacts.md#contact-page)
+2. Tap **Manage**
+3. Enter the password in the login dialog
+4. The tools appear at the top of the page
+
+The shield button in the list goes straight to the login dialog.
 
 ### Login Dialog
 
@@ -24,24 +26,21 @@ From the Contacts screen:
 
 ---
 
-## Repeater Hub Screen
+## Management Tools
 
-The central management screen showing:
+The first section of the contact page after a login, titled **Management Tools** with an Admin chip, or **Guest Tools** with a Guest chip:
 
-- **Header card**: Repeater name, short public key, path label, GPS coordinates (if known)
-- **Battery chemistry selector**: NMC / LiFePO4 / LiPo (saved per repeater)
-- **Management tool cards** (full-width cards with chevron arrows, not a grid). Title dynamically shows "Repeater Management" or "Room Management" (admin) or "Repeater Guest" / "Room Guest" (guest) based on contact type and login result:
-
-| Card | Destination | Visibility |
+| Row | Destination | Visibility |
 |---|---|---|
 | Device Info | Repeater Device Info Screen | All users on repeaters; admins on rooms |
 | Status | Repeater Status Screen | All users |
 | Telemetry | Telemetry Screen | All users |
-| Neighbors | Neighbors Screen | All users |
+| Neighbors | Neighbors Screen | All users, repeaters only |
 | CLI | Repeater CLI Screen | Admin only |
 | Settings | Repeater Settings Screen | Admin only |
+| Battery Chemistry | Picks NMC, LiFePO4, LiPo or LiPo HV (saved per contact) | Admin only |
 
-The battery chemistry selector and CLI/Settings cards are hidden from guest users. Rooms share their firmware and operator info only with admins, so the Device Info card is hidden from room guests.
+Rooms share their firmware and operator info only with admins, so Device Info is hidden from room guests. The login lasts while the page is open; leaving the page and coming back asks again.
 
 ---
 
@@ -70,7 +69,7 @@ The battery chemistry selector and CLI/Settings cards are hidden from guest user
 Three information cards:
 
 **System Information**:
-- Battery percentage and voltage (e.g. "85% / 3.95V"), using the battery chemistry set in the hub screen
+- Battery percentage and voltage (e.g. "85% / 3.95V"), using the battery chemistry set on the contact page
 - Clock at login time
 - Uptime (days/hours/minutes/seconds)
 - Queue length

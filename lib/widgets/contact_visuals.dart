@@ -6,6 +6,7 @@ import '../models/contact.dart';
 import '../theme/mesh_theme.dart';
 import '../theme/theme_icons.dart';
 import '../utils/emoji_utils.dart';
+import 'mesh_ui.dart';
 
 /// Shared node-type visuals and last-seen formatting for contact lists
 /// (contacts, discovery, nearby-node scan).
@@ -39,6 +40,42 @@ ThemeIconSlot? contactTypeIconSlot(int type) {
       return ThemeIconSlot.sensor;
     default:
       return null;
+  }
+}
+
+/// Avatar of a contact: the first emoji of its name, else its initials (chat)
+/// or its type icon.
+class ContactAvatar extends StatelessWidget {
+  final Contact contact;
+  final double size;
+
+  const ContactAvatar({super.key, required this.contact, this.size = 42});
+
+  @override
+  Widget build(BuildContext context) {
+    final emoji = firstEmoji(contact.name);
+    if (emoji == null) {
+      return AvatarCircle(
+        name: contact.name,
+        size: size,
+        color: contact.type == advTypeChat
+            ? null
+            : contactTypeColor(contact.type),
+        iconSlot: contactTypeIconSlot(contact.type),
+      );
+    }
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: scheme.surfaceContainerHigh,
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      alignment: Alignment.center,
+      child: Text(emoji, style: TextStyle(fontSize: size * 0.48)),
+    );
   }
 }
 

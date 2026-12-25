@@ -1,4 +1,7 @@
 import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+
 import '../models/contact_group.dart';
 import '../utils/app_logger.dart';
 import 'legacy_key_migration.dart';
@@ -6,6 +9,9 @@ import 'prefs_manager.dart';
 
 class ContactGroupStore {
   static const String _keyPrefix = 'contact_groups';
+
+  /// Counts saves, so an open list can reload after a change made elsewhere.
+  static final ValueNotifier<int> saves = ValueNotifier(0);
 
   String publicKeyHex = '';
   set setPublicKeyHex(String value) =>
@@ -53,5 +59,6 @@ class ContactGroupStore {
     final prefs = PrefsManager.instance;
     final encoded = jsonEncode(groups.map((group) => group.toJson()).toList());
     await prefs.setString(keyFor, encoded);
+    saves.value++;
   }
 }

@@ -2269,7 +2269,7 @@
   "settings_privacySubtitle": "Beheer welke informatie wordt gedeeld",
   "settings_telemetryLocationMode": "Wie mag mijn locatie opvragen",
   "settings_telemetryEnvironmentMode": "Wie mag sensordata opvragen",
-  "settings_telemetryPerContactHint": "Om een specifiek contact toe te staan, open je de chat en kies je Contactinstellingen in het menu.",
+  "settings_telemetryPerContactHint": "Om een specifiek contact toe te staan, open je de chat en kies je Contactinformatie in het menu.",
   "settings_advertLocation": "Advert-locatie",
   "settings_advertLocationSubtitle": "Locatie opnemen in advert",
   "settings_privacySettingsDescription": "Kies welke informatie je apparaat met anderen deelt.",

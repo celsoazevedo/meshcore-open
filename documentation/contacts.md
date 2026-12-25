@@ -70,22 +70,42 @@ The group editor lists **Current members (N)** first, each with a remove button.
 | Contact Type | Action on Tap |
 |---|---|
 | Chat / Sensor | Opens ChatScreen for direct messaging |
-| Repeater | Shows password login dialog → opens RepeaterHubScreen |
+| Repeater | Opens the [contact page](#contact-page) |
 | Room | Shows password login dialog → opens ChatScreen for room chat |
 
-## Long-Press / Right-Click Menu
+Tapping the avatar, a long-press, or a right-click (desktop apps and desktop browsers) opens the contact page for any type. The shield button on repeaters and rooms logs in first, then opens it.
 
-| Action | Availability | Description |
-|---|---|---|
-| Ping | Repeaters only | Opens PathTraceMapScreen targeting the repeater |
-| Path Trace | Rooms (always); Chat/Sensor only if `pathLength > 0` | Opens PathTraceMapScreen. For rooms, label shows "Ping" when no path bytes are known, "Path Trace" when path bytes are available |
-| Manage Repeater | Repeaters only | Login dialog → RepeaterHubScreen |
-| Room Login | Rooms only | Login dialog → ChatScreen |
-| Room Management | Rooms only | Login dialog → RepeaterHubScreen (management mode) |
-| Add/Remove Favorite | All types | Toggles the favorite flag |
-| Share Contact | All types | Requests advert from device → copies `meshcore://<hex>` URI to clipboard |
-| Share Contact Zero-Hop | All types | Broadcasts the contact's advertisement one hop |
-| Delete Contact | All types | Confirmation dialog → removes from device and clears messages. If auto-add is on for that type, the radio adds it back the next time it advertises; the dialog warns about this. The map node card offers the same action for a saved contact |
+## Contact Page
+
+Everything about one contact. It also opens from the name at the top of a direct or room chat, and from **Info** in the chat menu. Opening it sends nothing over the mesh.
+
+At the top: avatar, name, type and last seen, with the favorite star in the app bar. Four round buttons follow:
+
+| Contact Type | Buttons |
+|---|---|
+| Chat | Chat, Trace, Telemetry, Share |
+| Repeater | Manage, Ping, Routing, Share |
+| Room | Join, Manage, Trace, Share |
+| Sensor | Telemetry, Chat, Trace, Share |
+
+- Chat and sensor contacts can only be traced along a path with hops. Without one, Routing takes the place of Trace
+- **Manage** and **Join** log in first. After that they read **Status** and **Chat**
+- **Share** opens the QR code and the public key
+
+The list under the buttons:
+
+| Section | Rows |
+|---|---|
+| Management Tools / Guest Tools | Repeaters and rooms, once logged in: see [Repeater Management](repeater-management.md#management-tools). Before login they are listed, disabled, under **After Login** |
+| Connection | Routing (with the current route), Update Location (chat and sensor contacts; asks the contact), Location (distance from your radio, or the coordinates when it has no location; opens the map) |
+| Contact | ID (opens Share), Groups, Copy Contact to Clipboard (a `meshcore://<hex>` link), Share Contact by Advert (broadcasts the contact's advertisement one hop) |
+| Chat | Not on repeaters: Bookmarks, Compression, Chat Background, Enable URL Images |
+| This Contact May Read | Not on repeaters: which of your radio's telemetry this contact can ask for (Base, Location, Environment). Applies when the matching mode in Settings → Privacy is Allow by Contact |
+| Remove | Clear Chat (not on repeaters) and Remove from Contacts |
+
+A login lasts while the page is open. Removing a contact asks first and clears its messages. If auto-add is on for that type, the radio adds it back the next time it advertises; the dialog warns about this. The map node card offers the same action for a saved contact.
+
+While offline, rows that need the radio are disabled. Chat opens the saved messages, and Routing, Location, Share, Groups and the Chat rows still work.
 
 ## App Bar Menus
 

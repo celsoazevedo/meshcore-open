@@ -3086,7 +3086,7 @@
   "settings_regionDefault": "Predvolený región",
   "settings_regionDefaultSubtitle": "Používa sa kanálmi bez vlastného regiónu",
   "settings_regionDefaultNone": "Žiadny",
-  "settings_telemetryPerContactHint": "Ak chcete povoliť konkrétnemu kontaktu, otvorte jeho chat a v ponuke vyberte Nastavenia kontaktov.",
+  "settings_telemetryPerContactHint": "Ak chcete povoliť konkrétnemu kontaktu, otvorte jeho chat a v ponuke vyberte Kontaktné informácie.",
   "settings_multiAckSubtitle": "Odosiela 2 potvrdenia (ACK) namiesto 1, keď sa potvrdenie vracia priamou cestou. Spoľahlivejšie, ale spotrebuje viac času vysielania.",
   "settings_presetCustom": "Vlastné",
   "settings_txPowerRangeHelper": "{min} až {max} dBm",
