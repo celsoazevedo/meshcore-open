@@ -5575,7 +5575,8 @@ class MeshCoreConnector extends ChangeNotifier {
     _pathOpLock = completer.future;
     await prev;
     try {
-      if (!isConnected || !_isKnownContact(contact)) return;
+      final stored = _storedContact(contact);
+      if (!isConnected || stored == null) return;
 
       final width =
           pathHashWidth ??
@@ -5592,7 +5593,8 @@ class MeshCoreConnector extends ChangeNotifier {
           customPath,
           encodedPathLen,
           type: contact.type,
-          flags: contact.flags,
+          // A flags write may have come before this one in the queue.
+          flags: stored.flags,
           name: contact.name,
           lastAdvert: _deviceLastAdvert(contact),
         ),
@@ -5622,8 +5624,11 @@ class MeshCoreConnector extends ChangeNotifier {
   /// CMD_ADD_UPDATE_CONTACT adds unknown keys, so path/flag writes for a
   /// removed contact (e.g. a repeater screen still open after its old key was
   /// deleted) would re-create it on the radio.
-  bool _isKnownContact(Contact contact) =>
-      _contacts.any((c) => c.publicKeyHex == contact.publicKeyHex);
+  bool _isKnownContact(Contact contact) => _storedContact(contact) != null;
+
+  Contact? _storedContact(Contact contact) => _contacts
+      .where((c) => c.publicKeyHex == contact.publicKeyHex)
+      .firstOrNull;
 
   /// The advert timestamp the firmware holds for [contact] (Contact.lastSeen
   /// is parsed from that field); the stored copy is freshest.
@@ -5641,18 +5646,19 @@ class MeshCoreConnector extends ChangeNotifier {
     bool? teleLoc,
     bool? teleEnv,
   }) async {
+    final radioKey = storageKeyHex;
     // The frame writes every flag and the path, so it waits for earlier writes.
     final prev = _pathOpLock;
     final completer = Completer<void>();
     _pathOpLock = completer.future;
     await prev;
     try {
-      final stored = _contacts
-          .where((c) => c.publicKeyHex == contact.publicKeyHex)
-          .firstOrNull;
-      if (!isConnected || stored == null) return;
-      final latestContact =
-          await _fetchContactSnapshotFromDevice(contact.publicKey) ?? stored;
+      if (!isConnected || !_isKnownContact(contact)) return;
+      final snapshot = await _fetchContactSnapshotFromDevice(contact.publicKey);
+      // Writing a contact removed meanwhile would add it back.
+      final stored = _storedContact(contact);
+      if (!isConnected || stored == null || storageKeyHex != radioKey) return;
+      final latestContact = snapshot ?? stored;
       int updatedFlags = isFavorite != null
           ? (isFavorite
                 ? (latestContact.flags | contactFlagFavorite)
@@ -5707,11 +5713,18 @@ class MeshCoreConnector extends ChangeNotifier {
         notifyListeners();
         unawaited(_persistContacts());
       }
+    } on FirmwareCommandException catch (e) {
+      _appDebugLogService?.warn(
+        'Flags of ${contact.name} not saved: $e',
+        tag: 'Connector',
+      );
     } finally {
       completer.complete();
     }
   }
 
+  /// The contact as the radio has it, or null when it doesn't answer. Throws
+  /// [FirmwareCommandException] when the radio has no such contact.
   Future<Contact?> _fetchContactSnapshotFromDevice(
     Uint8List pubKey, {
     Duration timeout = const Duration(seconds: 3),
@@ -5735,7 +5748,23 @@ class MeshCoreConnector extends ChangeNotifier {
 
     final timer = Timer(timeout, () => finish(null));
     try {
-      await getContactByKey(pubKey);
+      unawaited(
+        sendFrame(
+          buildGetContactByKeyFrame(pubKey),
+          waitForGenericAck: true,
+        ).then(
+          (_) {},
+          onError: (Object e) {
+            if (e is FirmwareCommandException &&
+                e.errCode == _errCodeNotFound &&
+                !completer.isCompleted) {
+              completer.completeError(e);
+            } else {
+              finish(null);
+            }
+          },
+        ),
+      );
       return await completer.future;
     } finally {
       timer.cancel();
