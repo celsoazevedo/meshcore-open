@@ -17,6 +17,7 @@ import 'package:meshcore_open/screens/contacts_screen.dart';
 import 'package:meshcore_open/screens/share_contact_screen.dart';
 import 'package:meshcore_open/services/app_settings_service.dart';
 import 'package:meshcore_open/services/path_history_service.dart';
+import 'package:meshcore_open/services/repeater_version_probe.dart';
 import 'package:meshcore_open/services/storage_service.dart';
 import 'package:meshcore_open/services/ui_view_state_service.dart';
 import 'package:meshcore_open/storage/contact_group_store.dart';
@@ -41,6 +42,9 @@ class _FakeRadio extends MeshCoreConnector {
 
   /// Holds the next flags write until completed.
   Completer<void>? flagsGate;
+
+  /// Holds a removal until completed.
+  Completer<void>? removeGate;
 
   @override
   bool get isConnected => connected;
@@ -97,7 +101,10 @@ class _FakeRadio extends MeshCoreConnector {
   Future<void> removeContact(
     Contact contact, {
     bool keepMessages = false,
-  }) async => removed.add(contact.name);
+  }) async {
+    removed.add(contact.name);
+    await removeGate?.future;
+  }
 }
 
 Contact _node(
@@ -438,6 +445,189 @@ void main() {
     expect(radio.removed, ['Ana']);
     expect(find.byType(ContactScreen), findsNothing);
     expect(result, isTrue);
+  });
+
+  /// Opens the page over a first one, then confirms Remove from Contacts.
+  Future<_FakeRadio> removeSlowly(WidgetTester tester) async {
+    final ana = _node('Ana', advTypeChat);
+    final radio = _FakeRadio([ana])..removeGate = Completer<void>();
+    await _pump(
+      tester,
+      radio,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => ContactScreen(contact: ana),
+            ),
+          ),
+          child: const Text('first page'),
+        ),
+      ),
+    );
+    await tester.tap(find.text('first page'));
+    await _settle(tester);
+    await tester.tap(find.text(_l10n.contacts_removeFromContacts));
+    await _settle(tester);
+    await tester.tap(find.widgetWithText(TextButton, _l10n.contacts_remove));
+    await _settle(tester);
+    expect(find.byType(ContactScreen), findsOneWidget);
+    return radio;
+  }
+
+  testWidgets('a removal answered while leaving closes nothing else', (
+    tester,
+  ) async {
+    final radio = await removeSlowly(tester);
+    await tester.tap(find.byType(BackButton));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 20));
+    radio.removeGate!.complete();
+    await _settle(tester);
+    expect(find.text('first page'), findsOneWidget);
+  });
+
+  testWidgets('a removal also closes what was opened on the page', (
+    tester,
+  ) async {
+    final radio = await removeSlowly(tester);
+    await _tapButton(tester, _l10n.common_share);
+    expect(find.byType(ShareContactScreen), findsOneWidget);
+    radio.removeGate!.complete();
+    await _settle(tester);
+    expect(find.byType(ShareContactScreen), findsNothing);
+    expect(find.byType(ContactScreen), findsNothing);
+    expect(find.text('first page'), findsOneWidget);
+  });
+
+  testWidgets('a switch tapped again keeps its last value until saved', (
+    tester,
+  ) async {
+    final ana = _node('Ana', advTypeChat);
+    final radio = _FakeRadio([ana]);
+    await _pump(tester, radio, ContactScreen(contact: ana));
+    final gates = <Completer<void>>[];
+    for (var i = 0; i < 3; i++) {
+      radio.flagsGate = Completer<void>();
+      gates.add(radio.flagsGate!);
+      await tester.tap(find.text(_l10n.contact_teleLoc));
+      await tester.pump();
+    }
+    expect(radio.flags.map((f) => f['location']), [true, false, true]);
+    gates.first.complete();
+    await _settle(tester);
+    final row = find.widgetWithText(SwitchListTile, _l10n.contact_teleLoc);
+    expect(tester.widget<SwitchListTile>(row).value, isTrue);
+    gates[1].complete();
+    gates[2].complete();
+    await _settle(tester);
+  });
+
+  testWidgets('groups changed elsewhere show on an open page', (tester) async {
+    final ana = _node('Ana', advTypeChat);
+    await _pump(tester, _FakeRadio([ana]), ContactScreen(contact: ana));
+    await _saveGroups([
+      ContactGroup(name: 'Hiking', memberKeys: [ana.publicKeyHex]),
+    ]);
+    await _settle(tester);
+    expect(_row(tester, _l10n.contactPage_groups).value, 'Hiking');
+  });
+
+  testWidgets('scrolling does not start the version probe again', (
+    tester,
+  ) async {
+    final hill = _node('Hill', advTypeRepeater);
+    await _pump(
+      tester,
+      _FakeRadio([hill]),
+      ContactScreen(contact: hill, login: (password: 'x', isAdmin: true)),
+    );
+    await tester.binding.setSurfaceSize(const Size(320, 480));
+    await tester.pump();
+    final probe = find.byType(RepeaterVersionProbeOnOpen, skipOffstage: false);
+    final state = tester.state(probe);
+    await tester.drag(find.byType(ListView), const Offset(0, -2000));
+    await _settle(tester);
+    expect(probe, findsOneWidget);
+    expect(tester.state(probe), same(state));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 5));
+  });
+
+  testWidgets('screen readers get the avatar as its own button', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final ana = _node('Ana', advTypeChat);
+    await _pump(tester, _FakeRadio([ana]), const ContactsScreen());
+    expect(
+      tester.getSemantics(find.bySemanticsLabel(_l10n.contact_info)),
+      isSemantics(
+        label: _l10n.contact_info,
+        isButton: true,
+        hasTapAction: true,
+      ),
+    );
+    semantics.dispose();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('the star adds and removes a favorite', (tester) async {
+    final ana = _node('Ana', advTypeChat);
+    final ben = _node('Ben', advTypeChat, seed: 5, flags: contactFlagFavorite);
+    final radio = _FakeRadio([ana, ben]);
+    await _pump(tester, radio, ContactScreen(contact: ana));
+    await tester.tap(find.byIcon(Icons.star_border));
+    await _pump(tester, radio, ContactScreen(key: UniqueKey(), contact: ben));
+    await tester.tap(find.byIcon(Icons.star));
+    await _settle(tester);
+    expect(radio.flags.map((f) => f['favorite']), [true, false]);
+  });
+
+  testWidgets('a contact the radio has not saved can\'t be changed on it', (
+    tester,
+  ) async {
+    final heard = _node('Heard', advTypeChat);
+    await _pump(tester, _FakeRadio([]), ContactScreen(contact: heard));
+    final star = tester.widget<IconButton>(
+      find.widgetWithIcon(IconButton, Icons.star_border),
+    );
+    expect(star.onPressed, isNull);
+    for (final title in [
+      _l10n.contact_teleBase,
+      _l10n.contact_teleLoc,
+      _l10n.contact_teleEnv,
+    ]) {
+      final row = find.widgetWithText(SwitchListTile, title);
+      expect(tester.widget<SwitchListTile>(row).onChanged, isNull);
+    }
+    expect(_rows(tester), isNot(contains(_l10n.map_requestLocation)));
+    expect(_buttons(tester)[_l10n.contactPage_chat], isTrue);
+  });
+
+  testWidgets('only chat and sensor contacts can be asked for a location', (
+    tester,
+  ) async {
+    for (final (type, shown) in [
+      (advTypeChat, true),
+      (advTypeSensor, true),
+      (advTypeRepeater, false),
+      (advTypeRoom, false),
+    ]) {
+      final node = _node('Node', type);
+      await _pump(
+        tester,
+        _FakeRadio([node]),
+        ContactScreen(key: UniqueKey(), contact: node),
+      );
+      expect(
+        _rows(tester).contains(_l10n.map_requestLocation),
+        shown,
+        reason: 'type $type',
+      );
+    }
   });
 
   testWidgets('from a chat, Chat goes back to it', (tester) async {

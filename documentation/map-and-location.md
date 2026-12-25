@@ -126,7 +126,7 @@ Tapping a decimal GPS coordinate in a message or bookmark opens a focused **Loca
 ### How to Access
 - From the main map's menu → **Path Trace** (build your own route, see below)
 - From the Contacts or map menu → **Path trace by hashes** (type the hops, see below)
-- From a contact's long-press menu → "Path Trace / Ping"
+- From a [contact's page](contacts.md#contact-page) → **Trace** or **Ping**
 - From a message's path view → radar icon
 
 ### Building a Custom Trace on the Map

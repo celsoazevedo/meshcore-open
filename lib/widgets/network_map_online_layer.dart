@@ -301,7 +301,7 @@ NetworkMapReach networkMapReachFor({
 }
 
 /// Details for a repeater from the online map, with "Add to contacts" and
-/// "Manage". [onManage] runs the regular login → repeater hub flow.
+/// "Manage". [onManage] runs the regular login, then the contact page.
 Future<void> showNetworkMapRepeaterSheet(
   BuildContext context, {
   required MeshCoreConnector connector,

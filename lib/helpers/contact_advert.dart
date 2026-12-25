@@ -21,10 +21,13 @@ Future<void> copyContactAdvert(
 ) async {
   final connector = context.read<MeshCoreConnector>();
   final l10n = context.l10n;
+  // Outlives the page, so the result shows even after leaving it.
+  final navigator = Navigator.of(context);
   Uint8List? advert;
   final subscription = connector.receivedFrames.listen((frame) {
     if (frame.isNotEmpty && frame[0] == respCodeExportContact) {
-      advert ??= frame.sublist(1);
+      // Replies come in order, so the last one before ours completes is ours.
+      advert = frame.sublist(1);
     }
   });
   var message = l10n.contacts_contactAdvertCopyFailed;
@@ -50,8 +53,8 @@ Future<void> copyContactAdvert(
   } finally {
     unawaited(subscription.cancel());
   }
-  if (!context.mounted) return;
-  showDismissibleSnackBar(context, content: Text(message));
+  if (!navigator.mounted) return;
+  showDismissibleSnackBar(navigator.context, content: Text(message));
 }
 
 /// Broadcasts the advert of [publicKey] to the nodes in direct range.
@@ -61,6 +64,8 @@ Future<void> shareContactByAdvert(
 ) async {
   final connector = context.read<MeshCoreConnector>();
   final l10n = context.l10n;
+  // Outlives the page, so the result shows even after leaving it.
+  final navigator = Navigator.of(context);
   var message = l10n.contacts_zeroHopContactAdvertSent;
   try {
     await connector.sendFrame(
@@ -71,6 +76,6 @@ Future<void> shareContactByAdvert(
     appLogger.warn('Share contact failed: $e', tag: 'ContactAdvert');
     message = l10n.contacts_zeroHopContactAdvertFailed;
   }
-  if (!context.mounted) return;
-  showDismissibleSnackBar(context, content: Text(message));
+  if (!navigator.mounted) return;
+  showDismissibleSnackBar(navigator.context, content: Text(message));
 }

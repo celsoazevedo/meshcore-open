@@ -89,7 +89,7 @@ class RepeaterVersionProbe {
 }
 
 /// Starts [RepeaterVersionProbe.probeOnce] when it is first built. Takes no
-/// space; the repeater hub puts it in its list after an admin login.
+/// space; the contact page puts it above its list after an admin login.
 class RepeaterVersionProbeOnOpen extends StatefulWidget {
   const RepeaterVersionProbeOnOpen({super.key, required this.repeater});
 

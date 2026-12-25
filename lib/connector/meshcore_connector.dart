@@ -5641,62 +5641,74 @@ class MeshCoreConnector extends ChangeNotifier {
     bool? teleLoc,
     bool? teleEnv,
   }) async {
-    if (!isConnected || !_isKnownContact(contact)) return;
-    final latestContact =
-        await _fetchContactSnapshotFromDevice(contact.publicKey) ?? contact;
-    int updatedFlags = isFavorite != null
-        ? (isFavorite
-              ? (latestContact.flags | contactFlagFavorite)
-              : (latestContact.flags & ~contactFlagFavorite))
-        : latestContact.flags;
-    updatedFlags = teleBase != null
-        ? (teleBase
-              ? (updatedFlags | contactFlagTeleBase)
-              : (updatedFlags & ~contactFlagTeleBase))
-        : updatedFlags;
-    updatedFlags = teleLoc != null
-        ? (teleLoc
-              ? (updatedFlags | contactFlagTeleLoc)
-              : (updatedFlags & ~contactFlagTeleLoc))
-        : updatedFlags;
-    updatedFlags = teleEnv != null
-        ? (teleEnv
-              ? (updatedFlags | contactFlagTeleEnv)
-              : (updatedFlags & ~contactFlagTeleEnv))
-        : updatedFlags;
+    // The frame writes every flag and the path, so it waits for earlier writes.
+    final prev = _pathOpLock;
+    final completer = Completer<void>();
+    _pathOpLock = completer.future;
+    await prev;
+    try {
+      final stored = _contacts
+          .where((c) => c.publicKeyHex == contact.publicKeyHex)
+          .firstOrNull;
+      if (!isConnected || stored == null) return;
+      final latestContact =
+          await _fetchContactSnapshotFromDevice(contact.publicKey) ?? stored;
+      int updatedFlags = isFavorite != null
+          ? (isFavorite
+                ? (latestContact.flags | contactFlagFavorite)
+                : (latestContact.flags & ~contactFlagFavorite))
+          : latestContact.flags;
+      updatedFlags = teleBase != null
+          ? (teleBase
+                ? (updatedFlags | contactFlagTeleBase)
+                : (updatedFlags & ~contactFlagTeleBase))
+          : updatedFlags;
+      updatedFlags = teleLoc != null
+          ? (teleLoc
+                ? (updatedFlags | contactFlagTeleLoc)
+                : (updatedFlags & ~contactFlagTeleLoc))
+          : updatedFlags;
+      updatedFlags = teleEnv != null
+          ? (teleEnv
+                ? (updatedFlags | contactFlagTeleEnv)
+                : (updatedFlags & ~contactFlagTeleEnv))
+          : updatedFlags;
 
-    final encodedPathLen = _encodePathLenForWidth(
-      latestContact.pathLength,
-      latestContact.path,
-      latestContact.pathHashWidth,
-    );
-    if (encodedPathLen == null) return;
-    await sendFrame(
-      buildUpdateContactPathFrame(
-        latestContact.publicKey,
+      final encodedPathLen = _encodePathLenForWidth(
+        latestContact.pathLength,
         latestContact.path,
-        encodedPathLen,
-        type: latestContact.type,
-        flags: updatedFlags,
-        name: latestContact.name,
-        lastAdvert: latestContact.lastSeen,
-      ),
-    );
-
-    final index = _contacts.indexWhere(
-      (c) => c.publicKeyHex == contact.publicKeyHex,
-    );
-    if (index >= 0) {
-      _contacts[index] = _contacts[index].copyWith(
-        type: latestContact.type,
-        name: latestContact.name,
-        pathLength: latestContact.pathLength,
-        path: latestContact.path,
-        pathHashWidth: latestContact.pathHashWidth,
-        flags: updatedFlags,
+        latestContact.pathHashWidth,
       );
-      notifyListeners();
-      unawaited(_persistContacts());
+      if (encodedPathLen == null) return;
+      await sendFrame(
+        buildUpdateContactPathFrame(
+          latestContact.publicKey,
+          latestContact.path,
+          encodedPathLen,
+          type: latestContact.type,
+          flags: updatedFlags,
+          name: latestContact.name,
+          lastAdvert: latestContact.lastSeen,
+        ),
+      );
+
+      final index = _contacts.indexWhere(
+        (c) => c.publicKeyHex == contact.publicKeyHex,
+      );
+      if (index >= 0) {
+        _contacts[index] = _contacts[index].copyWith(
+          type: latestContact.type,
+          name: latestContact.name,
+          pathLength: latestContact.pathLength,
+          path: latestContact.path,
+          pathHashWidth: latestContact.pathHashWidth,
+          flags: updatedFlags,
+        );
+        notifyListeners();
+        unawaited(_persistContacts());
+      }
+    } finally {
+      completer.complete();
     }
   }
 

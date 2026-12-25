@@ -1260,6 +1260,7 @@ class _ContactTile extends StatelessWidget {
               button: true,
               label: context.l10n.contact_info,
               excludeSemantics: true,
+              onTap: onOpenPage,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: onOpenPage,

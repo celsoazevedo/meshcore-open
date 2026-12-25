@@ -143,7 +143,7 @@ const _bootReasonCommand = 'get pwrmgt.bootreason';
 const _powerCommand = 'power';
 
 /// Firmware and operator info of a repeater or room, plus details admins
-/// ask for one at a time. Opened from the repeater hub.
+/// ask for one at a time. Opened from the contact page.
 class RepeaterDeviceInfoScreen extends StatefulWidget {
   final Contact repeater;
   final bool isAdmin;

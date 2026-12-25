@@ -133,18 +133,26 @@ void showRoomLoginDialog(
       room: room,
       onLogin: (password, isAdmin) {
         if (!context.mounted) return;
+        if (manage) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => ContactScreen(
+                contact: room,
+                login: (password: password, isAdmin: isAdmin),
+              ),
+            ),
+          );
+          return;
+        }
         final connector = context.read<MeshCoreConnector>();
         final unread = connector.getUnreadCountForContactKey(room.publicKeyHex);
         connector.markContactRead(room.publicKeyHex);
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => manage
-                ? ContactScreen(
-                    contact: room,
-                    login: (password: password, isAdmin: isAdmin),
-                  )
-                : ChatScreen(contact: room, initialUnreadCount: unread),
+            builder: (context) =>
+                ChatScreen(contact: room, initialUnreadCount: unread),
           ),
         );
       },

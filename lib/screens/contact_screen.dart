@@ -84,11 +84,19 @@ class _ContactScreenState extends State<ContactScreen> {
 
   /// Telemetry switches as just set, until the radio has saved them.
   _TelemetryAccess? _access;
+  int _accessWrites = 0;
 
   @override
   void initState() {
     super.initState();
     unawaited(_loadGroups());
+    ContactGroupStore.saves.addListener(_loadGroups);
+  }
+
+  @override
+  void dispose() {
+    ContactGroupStore.saves.removeListener(_loadGroups);
+    super.dispose();
   }
 
   Contact _liveContact(MeshCoreConnector connector) =>
@@ -98,6 +106,11 @@ class _ContactScreenState extends State<ContactScreen> {
       );
 
   String get _keyHex => widget.contact.publicKeyHex;
+
+  /// Whether the radio has this contact. A chat can also be with someone it
+  /// only heard, whose flags it can't store.
+  bool _isSaved(MeshCoreConnector connector) =>
+      connector.contacts.any((c) => c.publicKeyHex == _keyHex);
 
   Future<void> _loadGroups() async {
     _groupStore.setPublicKeyHex = context
@@ -198,6 +211,7 @@ class _ContactScreenState extends State<ContactScreen> {
   }
 
   Future<void> _setAccess(Contact contact, _TelemetryAccess access) async {
+    final write = ++_accessWrites;
     setState(() => _access = access);
     try {
       // All three are sent every time so overlapping writes can't undo each
@@ -209,7 +223,7 @@ class _ContactScreenState extends State<ContactScreen> {
         teleEnv: access.environment,
       );
     } finally {
-      if (mounted && _access == access) setState(() => _access = null);
+      if (mounted && write == _accessWrites) setState(() => _access = null);
     }
   }
 
@@ -220,6 +234,17 @@ class _ContactScreenState extends State<ContactScreen> {
     );
     if (!confirmed || !mounted || !ensureRadioConnected(context)) return;
     context.read<MeshCoreConnector>().clearMessagesForContact(contact);
+  }
+
+  /// The radio's answer can come after leaving the page or opening another one
+  /// on top.
+  void _closeAfterRemoval() {
+    if (!mounted) return;
+    final route = ModalRoute.of(context);
+    if (route == null || !route.isActive) return;
+    Navigator.of(context)
+      ..popUntil((r) => r == route)
+      ..pop(true);
   }
 
   Future<void> _setInGroup(String name, bool inGroup) async {
@@ -345,6 +370,7 @@ class _ContactScreenState extends State<ContactScreen> {
     final connector = context.watch<MeshCoreConnector>();
     final contact = _liveContact(connector);
     final offline = isRadioReadOnly(connector);
+    final saved = _isSaved(connector);
     final favorite = contact.isFavorite;
     final login = _login;
     return Scaffold(
@@ -357,7 +383,7 @@ class _ContactScreenState extends State<ContactScreen> {
                 : l10n.listFilter_addToFavorites,
             icon: Icon(favorite ? Icons.star : Icons.star_border),
             color: favorite ? MeshPalette.warn : null,
-            onPressed: offline
+            onPressed: offline || !saved
                 ? null
                 : () =>
                       connector.setContactFlags(contact, isFavorite: !favorite),
@@ -367,18 +393,25 @@ class _ContactScreenState extends State<ContactScreen> {
       body: SafeArea(
         top: false,
         child: MeshSettingsTileTheme(
-          child: ListView(
-            padding: const EdgeInsets.only(bottom: 24),
+          child: Column(
             children: [
-              const RadioDisconnectedBanner(),
               // Reads 'ver' once so telemetry label profiles can auto-apply.
+              // Outside the list, which would build it again on scrolling.
               if (login != null &&
                   login.isAdmin &&
                   contact.type == advTypeRepeater)
                 RepeaterVersionProbeOnOpen(repeater: contact),
-              _header(contact, connector),
-              _buttons(contact, connector, offline),
-              ..._sections(contact, connector, offline),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.only(bottom: 24),
+                  children: [
+                    const RadioDisconnectedBanner(),
+                    _header(contact, connector),
+                    _buttons(contact, connector, offline),
+                    ..._sections(contact, connector, offline),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -393,11 +426,14 @@ class _ContactScreenState extends State<ContactScreen> {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
       child: Column(
         children: [
-          ContactAvatar(contact: contact, size: 88),
+          ExcludeSemantics(child: ContactAvatar(contact: contact, size: 88)),
           const SizedBox(height: 10),
           Semantics(
             header: true,
-            child: Text(
+            namesRoute: true,
+            label: contact.name,
+            excludeSemantics: true,
+            child: SelectableText(
               contact.name,
               textAlign: TextAlign.center,
               style: theme.textTheme.headlineSmall?.copyWith(
@@ -556,6 +592,7 @@ class _ContactScreenState extends State<ContactScreen> {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     final settings = context.watch<AppSettingsService>();
+    final saved = _isSaved(connector);
     final isRepeater = contact.type == advTypeRepeater;
     final isRoom = contact.type == advTypeRoom;
     final login = _login;
@@ -690,7 +727,7 @@ class _ContactScreenState extends State<ContactScreen> {
               value: _routeLabel(contact, connector),
             ),
           // Repeaters and rooms only send GPS to logged-in admins.
-          if (!isRepeater && !isRoom)
+          if (saved && !isRepeater && !isRoom)
             row(
               Icons.my_location,
               l10n.map_requestLocation,
@@ -809,7 +846,7 @@ class _ContactScreenState extends State<ContactScreen> {
               l10n.contact_teleBase,
               l10n.contact_teleBaseSubtitle,
               access.base,
-              offline
+              offline || !saved
                   ? null
                   : (value) => _setAccess(contact, (
                       base: value,
@@ -822,7 +859,7 @@ class _ContactScreenState extends State<ContactScreen> {
               l10n.contact_teleLoc,
               l10n.contact_teleLocSubtitle,
               access.location,
-              offline
+              offline || !saved
                   ? null
                   : (value) => _setAccess(contact, (
                       base: access.base,
@@ -835,7 +872,7 @@ class _ContactScreenState extends State<ContactScreen> {
               l10n.contact_teleEnv,
               l10n.contact_teleEnvSubtitle,
               access.environment,
-              offline
+              offline || !saved
                   ? null
                   : (value) => _setAccess(contact, (
                       base: access.base,
@@ -866,9 +903,7 @@ class _ContactScreenState extends State<ContactScreen> {
               context,
               connector,
               contact,
-              onRemoved: () {
-                if (mounted) Navigator.pop(context, true);
-              },
+              onRemoved: _closeAfterRemoval,
             ),
             needsRadio: true,
             danger: true,

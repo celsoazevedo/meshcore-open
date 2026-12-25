@@ -473,10 +473,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                               child: GestureDetector(
                                 behavior: HitTestBehavior.opaque,
                                 onTap: _openContactPage,
-                                child: Text(
-                                  contact.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                child: SizedBox(
+                                  width: double.infinity,
+                                  child: Text(
+                                    contact.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
                               ),
                             ),
@@ -731,8 +734,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
   }
 
-  /// Compression is stored on this phone per contact, so it can change
-  /// while the radio is offline.
   Widget _buildEmptyState() {
     return EmptyState(
       icon: Icons.chat_bubble_outline,
