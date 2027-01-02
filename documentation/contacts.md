@@ -79,7 +79,7 @@ Tapping the avatar, a long-press, or a right-click (desktop apps and desktop bro
 
 Everything about one contact. It also opens from the name at the top of a direct or room chat, and from **Info** in the chat menu. Opening it sends nothing over the mesh.
 
-At the top: avatar, name, type and last seen, with the favorite star in the app bar. Four round buttons follow:
+At the top, a card like the one on Device Info: name, type, when it was last heard, the public key (opens Share) and the location (opens the map) when it has one. It also shows Admin or Guest after a login, and the route when Routing is one of the buttons below. The favorite star is in the app bar. Four round buttons follow:
 
 | Contact Type | Buttons |
 |---|---|
@@ -97,8 +97,8 @@ The list under the buttons:
 | Section | Rows |
 |---|---|
 | Management Tools / Guest Tools | Repeaters and rooms, once logged in: see [Repeater Management](repeater-management.md#management-tools). Before login they are listed, disabled, under **After Login** |
-| Connection | Routing (with the current route), Update Location (chat and sensor contacts; asks the contact), Location (distance from your radio, or the coordinates when it has no location; opens the map) |
-| Contact | ID (opens Share), Groups, Copy Contact to Clipboard (a `meshcore://<hex>` link), Share Contact by Advert (broadcasts the contact's advertisement one hop) |
+| Connection | Routing (with the current route), Update Location (chat and sensor contacts; asks the contact) |
+| Contact | Groups, Copy Contact to Clipboard (a `meshcore://<hex>` link), Share Contact by Advert (broadcasts the contact's advertisement one hop) |
 | Chat | Not on repeaters: Bookmarks, Compression, Chat Background, Enable URL Images |
 | This Contact May Read | Not on repeaters: which of your radio's telemetry this contact can ask for (Base, Location, Environment). Applies when the matching mode in Settings → Privacy is Allow by Contact |
 | Remove | Clear Chat (not on repeaters) and Remove from Contacts |

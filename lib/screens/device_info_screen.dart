@@ -31,6 +31,7 @@ import '../widgets/chat_day_separator.dart';
 import '../widgets/detail_card.dart';
 import '../widgets/mesh_nav_tile.dart';
 import '../widgets/mesh_ui.dart';
+import '../widgets/node_header.dart';
 import '../widgets/node_info_sheet.dart';
 import '../widgets/radio_disconnected_banner.dart';
 import '../widgets/radio_stats_entry.dart';
@@ -41,7 +42,6 @@ import 'contacts_screen.dart';
 import 'node_name_screen.dart';
 import 'privacy_settings_screen.dart';
 import 'radio_settings_screen.dart';
-import 'share_contact_screen.dart';
 import 'telemetry_screen.dart';
 
 /// The radio's name: the connected one, else the one last connected.
@@ -182,7 +182,7 @@ class DeviceInfoSettingsRow extends StatelessWidget {
                   color: scheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: 16),
-                Expanded(child: _DeviceSummary(connector)),
+                Expanded(child: _deviceSummary(context, connector)),
                 const SizedBox(width: 8),
                 Icon(
                   Icons.chevron_right,
@@ -201,69 +201,35 @@ class DeviceInfoSettingsRow extends StatelessWidget {
 /// Name, when it was last connected (offline), and the status and link
 /// chips. Shared by the Settings row and the page header, which centres it
 /// and shows the name at the size of the tile values.
-class _DeviceSummary extends StatelessWidget {
-  final MeshCoreConnector connector;
-  final bool header;
-
-  const _DeviceSummary(this.connector, {this.header = false});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final connected = connector.isConnected;
-    final savedAt = connected ? null : connector.lastRadio?.savedAt;
-    final link = _link(l10n, connector);
-    final chipColor = connected ? scheme.primary : scheme.onSurfaceVariant;
-    return Column(
-      crossAxisAlignment: header
-          ? CrossAxisAlignment.center
-          : CrossAxisAlignment.start,
-      children: [
-        Text(
-          _deviceName(connector),
-          textAlign: header ? TextAlign.center : null,
-          style: MeshTheme.mono(
-            fontSize: header ? 20 : 16,
-            fontWeight: FontWeight.w700,
-            color: scheme.onSurface,
-          ),
-        ),
-        if (savedAt != null) ...[
-          const SizedBox(height: 2),
-          Text(
-            DateTime.now().difference(savedAt).inSeconds < 60
-                ? l10n.deviceInfo_lastConnectedJustNow
-                : l10n.deviceInfo_lastConnectedAgo(
-                    formatNodeLastSeen(l10n, savedAt),
-                  ),
-            textAlign: header ? TextAlign.center : null,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-        const SizedBox(height: 6),
-        Wrap(
-          alignment: header ? WrapAlignment.center : WrapAlignment.start,
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            StatusChip(
-              label: connected
-                  ? l10n.common_connected
-                  : l10n.common_disconnected,
-              color: chipColor,
-              pulse: connected,
-            ),
-            if (link != null)
-              StatusChip(icon: link.$1, label: link.$2, color: chipColor),
-          ],
-        ),
-      ],
-    );
-  }
+NodeSummary _deviceSummary(
+  BuildContext context,
+  MeshCoreConnector connector, {
+  bool header = false,
+}) {
+  final l10n = context.l10n;
+  final scheme = Theme.of(context).colorScheme;
+  final connected = connector.isConnected;
+  final savedAt = connected ? null : connector.lastRadio?.savedAt;
+  final link = _link(l10n, connector);
+  final chipColor = connected ? scheme.primary : scheme.onSurfaceVariant;
+  return NodeSummary(
+    name: _deviceName(connector),
+    line: savedAt == null
+        ? null
+        : DateTime.now().difference(savedAt).inSeconds < 60
+        ? l10n.deviceInfo_lastConnectedJustNow
+        : l10n.deviceInfo_lastConnectedAgo(formatNodeLastSeen(l10n, savedAt)),
+    centered: header,
+    chips: [
+      StatusChip(
+        label: connected ? l10n.common_connected : l10n.common_disconnected,
+        color: chipColor,
+        pulse: connected,
+      ),
+      if (link != null)
+        StatusChip(icon: link.$1, label: link.$2, color: chipColor),
+    ],
+  );
 }
 
 /// Everything known about the companion radio, offline too.
@@ -590,58 +556,19 @@ class _DeviceInfoScreenState extends State<DeviceInfoScreen> {
     );
   }
 
-  Widget _header(MeshCoreConnector c) {
-    final key = _deviceKey(c);
-    final summary = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      child: _DeviceSummary(c, header: true),
-    );
-    return MeshCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Opens Node Name, like the Settings row; no chevron, so the
-          // centred name and chips stay centred.
-          if (c.isConnected)
-            MergeSemantics(
-              child: Semantics(
-                button: true,
-                hint: context.l10n.settings_nodeName,
-                child: InkWell(
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (_) => const NodeNameScreen(),
-                    ),
-                  ),
-                  child: summary,
-                ),
-              ),
-            )
-          else
-            summary,
-          if (key != null) ...[
-            const Divider(height: 1),
-            DetailLinkRow(
-              icon: Icons.key,
-              text: key,
-              hint: context.l10n.shareContact_title,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => ShareContactScreen(
-                    name: _deviceName(c),
-                    publicKeyHex: key,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
+  Widget _header(MeshCoreConnector c) => NodeHeader(
+    summary: _deviceSummary(context, c, header: true),
+    // Opens Node Name, like the Settings row.
+    onTap: c.isConnected
+        ? () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(builder: (_) => const NodeNameScreen()),
+          )
+        : null,
+    hint: context.l10n.settings_nodeName,
+    publicKeyHex: _deviceKey(c),
+    type: advTypeChat,
+  );
 
   List<Widget> _section(
     String label,

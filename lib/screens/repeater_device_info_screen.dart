@@ -16,16 +16,14 @@ import '../models/contact.dart';
 import '../services/repeater_command_service.dart';
 import '../services/repeater_version_probe.dart';
 import '../services/telemetry_profile_service.dart';
-import '../theme/mesh_theme.dart';
 import '../utils/radio_guard.dart';
 import '../widgets/adaptive_app_bar_title.dart';
 import '../widgets/detail_card.dart';
 import '../widgets/mesh_ui.dart';
+import '../widgets/node_header.dart';
 import '../widgets/radio_disconnected_banner.dart';
 import '../widgets/routing_sheet.dart';
 import '../widgets/sync_progress_overlay.dart';
-import 'node_location_screen.dart';
-import 'share_contact_screen.dart';
 
 /// Reply to REQ_TYPE_GET_OWNER_INFO: "fw_version\nnode_name\nowner_info"
 /// (simple_repeater/MyMesh.cpp). The operator text can hold newlines, so
@@ -607,107 +605,32 @@ class _RepeaterDeviceInfoScreenState extends State<RepeaterDeviceInfoScreen> {
 
   Widget _header(Contact repeater, MeshCoreConnector connector) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final scheme = Theme.of(context).colorScheme;
     final isFlood = (repeater.pathOverride ?? repeater.pathLength) < 0;
-    final latitude = repeater.latitude;
-    final longitude = repeater.longitude;
-    return MeshCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-            child: Column(
-              children: [
-                Text(
-                  repeater.name,
-                  textAlign: TextAlign.center,
-                  style: MeshTheme.mono(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    color: scheme.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  repeater.typeLabel(l10n),
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    StatusChip(
-                      label: widget.isAdmin
-                          ? l10n.repeater_roleAdmin
-                          : l10n.repeater_roleGuest,
-                      color: widget.isAdmin
-                          ? scheme.primary
-                          : scheme.onSurfaceVariant,
-                    ),
-                    StatusChip(
-                      icon: isFlood ? Icons.waves : Icons.route,
-                      label: repeater
-                          .pathLabel(
-                            l10n,
-                            pathHashByteWidth: connector.pathHashByteWidth,
-                          )
-                          .toUpperCase(),
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ],
-                ),
-              ],
-            ),
+    return NodeHeader(
+      summary: NodeSummary(
+        name: repeater.name,
+        line: repeater.typeLabel(l10n),
+        chips: [
+          StatusChip(
+            label: widget.isAdmin
+                ? l10n.repeater_roleAdmin
+                : l10n.repeater_roleGuest,
+            color: widget.isAdmin ? scheme.primary : scheme.onSurfaceVariant,
           ),
-          const Divider(height: 1),
-          DetailLinkRow(
-            icon: Icons.key,
-            text: repeater.publicKeyHex,
-            hint: l10n.shareContact_title,
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => ShareContactScreen(
-                  name: repeater.name,
-                  publicKeyHex: repeater.publicKeyHex,
-                  type: repeater.type,
-                ),
-              ),
-            ),
+          StatusChip(
+            icon: isFlood ? Icons.waves : Icons.route,
+            label: repeater
+                .pathLabel(l10n, pathHashByteWidth: connector.pathHashByteWidth)
+                .toUpperCase(),
+            color: scheme.onSurfaceVariant,
           ),
-          if (repeater.hasLocation &&
-              latitude != null &&
-              longitude != null) ...[
-            const Divider(height: 1),
-            DetailLinkRow(
-              icon: Icons.location_on_outlined,
-              text:
-                  '${latitude.toStringAsFixed(5)}, '
-                  '${longitude.toStringAsFixed(5)}',
-              hint: l10n.coordinateMap_title,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => NodeLocationScreen(
-                    name: repeater.name,
-                    type: repeater.type,
-                    latitude: latitude,
-                    longitude: longitude,
-                  ),
-                ),
-              ),
-            ),
-          ],
         ],
       ),
+      publicKeyHex: repeater.publicKeyHex,
+      type: repeater.type,
+      latitude: repeater.hasLocation ? repeater.latitude : null,
+      longitude: repeater.hasLocation ? repeater.longitude : null,
     );
   }
 

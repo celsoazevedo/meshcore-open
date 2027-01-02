@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:meshcore_open/connector/meshcore_connector.dart';
 import 'package:meshcore_open/connector/meshcore_protocol.dart';
 import 'package:meshcore_open/l10n/app_localizations.dart';
+import 'package:meshcore_open/l10n/contact_localization.dart';
 import 'package:meshcore_open/models/contact.dart';
 import 'package:meshcore_open/models/contact_group.dart';
 import 'package:meshcore_open/models/path_selection.dart';
@@ -23,6 +24,7 @@ import 'package:meshcore_open/services/ui_view_state_service.dart';
 import 'package:meshcore_open/storage/contact_group_store.dart';
 import 'package:meshcore_open/storage/prefs_manager.dart';
 import 'package:meshcore_open/widgets/contact_visuals.dart';
+import 'package:meshcore_open/widgets/detail_card.dart';
 import 'package:meshcore_open/widgets/mesh_nav_tile.dart';
 import 'package:meshcore_open/widgets/repeater_login_dialog.dart';
 
@@ -295,7 +297,43 @@ void main() {
     expect(_buttons(tester).keys, contains(_l10n.routing_title));
     expect(_buttons(tester).keys, isNot(contains(_l10n.contactPage_trace)));
     expect(_rows(tester), isNot(contains(_l10n.routing_title)));
-    expect(find.textContaining(_l10n.chat_direct), findsOneWidget);
+    expect(find.text(_l10n.chat_direct.toUpperCase()), findsOneWidget);
+  });
+
+  testWidgets('the header shows the type, role, key and location', (
+    tester,
+  ) async {
+    Iterable<String> links() => tester
+        .widgetList<DetailLinkRow>(find.byType(DetailLinkRow))
+        .map((row) => row.text);
+    final hill = _node('Hill', advTypeRepeater);
+    await _pump(
+      tester,
+      _FakeRadio([hill]),
+      ContactScreen(contact: hill, login: (password: 'x', isAdmin: false)),
+    );
+    expect(find.text(_l10n.contactPage_contact), findsOneWidget);
+    expect(find.text('Hill'), findsOneWidget);
+    expect(find.text(hill.typeLabel(_l10n)), findsOneWidget);
+    expect(find.text(_l10n.repeater_roleGuest), findsOneWidget);
+    expect(find.text(_l10n.contacts_lastSeenHoursAgo(2)), findsOneWidget);
+    expect(links(), [hill.publicKeyHex]);
+
+    final placed = hill.copyWith(latitude: 38.7223, longitude: -9.1393);
+    await _pump(
+      tester,
+      _FakeRadio([placed]),
+      ContactScreen(key: UniqueKey(), contact: placed),
+    );
+    expect(links(), [hill.publicKeyHex, '38.72230, -9.13930']);
+    expect(find.text(_l10n.repeater_roleGuest), findsNothing);
+
+    await tester.tap(find.text(hill.publicKeyHex));
+    await _settle(tester);
+    expect(
+      tester.widget<ShareContactScreen>(find.byType(ShareContactScreen)).type,
+      advTypeRepeater,
+    );
   });
 
   testWidgets('offline only what needs no radio stays enabled', (tester) async {

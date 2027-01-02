@@ -47,9 +47,10 @@ ThemeIconSlot? contactTypeIconSlot(int type) {
 /// or its type icon.
 class ContactAvatar extends StatelessWidget {
   final Contact contact;
-  final double size;
 
-  const ContactAvatar({super.key, required this.contact, this.size = 42});
+  const ContactAvatar({super.key, required this.contact});
+
+  static const double _size = 42;
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +58,7 @@ class ContactAvatar extends StatelessWidget {
     if (emoji == null) {
       return AvatarCircle(
         name: contact.name,
-        size: size,
+        size: _size,
         color: contact.type == advTypeChat
             ? null
             : contactTypeColor(contact.type),
@@ -66,15 +67,15 @@ class ContactAvatar extends StatelessWidget {
     }
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      width: size,
-      height: size,
+      width: _size,
+      height: _size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: scheme.surfaceContainerHigh,
         border: Border.all(color: scheme.outlineVariant),
       ),
       alignment: Alignment.center,
-      child: Text(emoji, style: TextStyle(fontSize: size * 0.48)),
+      child: Text(emoji, style: TextStyle(fontSize: _size * 0.48)),
     );
   }
 }

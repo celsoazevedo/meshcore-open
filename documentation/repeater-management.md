@@ -28,7 +28,7 @@ The shield button in the list goes straight to the login dialog.
 
 ## Management Tools
 
-The first section of the contact page after a login, titled **Management Tools** with an Admin chip, or **Guest Tools** with a Guest chip:
+The first section of the contact page after a login, titled **Management Tools** for an admin or **Guest Tools** for a guest:
 
 | Row | Destination | Visibility |
 |---|---|---|

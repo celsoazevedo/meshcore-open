@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
 import '../connector/meshcore_connector.dart';
@@ -11,7 +10,6 @@ import '../helpers/contact_advert.dart';
 import '../helpers/snack_bar_builder.dart';
 import '../l10n/contact_localization.dart';
 import '../l10n/l10n.dart';
-import '../models/app_settings.dart';
 import '../models/bookmarked_message.dart';
 import '../models/contact.dart';
 import '../models/contact_group.dart';
@@ -22,11 +20,13 @@ import '../services/telemetry_location_request.dart';
 import '../storage/contact_group_store.dart';
 import '../theme/mesh_theme.dart';
 import '../utils/radio_guard.dart';
+import '../widgets/adaptive_app_bar_title.dart';
 import '../widgets/chat_background.dart';
 import '../widgets/chat_send_pipeline.dart';
 import '../widgets/contact_visuals.dart';
 import '../widgets/mesh_nav_tile.dart';
 import '../widgets/mesh_ui.dart';
+import '../widgets/node_header.dart';
 import '../widgets/radio_disconnected_banner.dart';
 import '../widgets/repeater_login_dialog.dart';
 import '../widgets/room_login_dialog.dart';
@@ -38,7 +38,6 @@ import 'chat_compression_screen.dart';
 import 'chat_screen.dart';
 import 'contacts_screen.dart' show confirmRemoveContact;
 import 'neighbors_screen.dart';
-import 'node_location_screen.dart';
 import 'path_trace_map.dart';
 import 'repeater_cli_screen.dart';
 import 'repeater_device_info_screen.dart';
@@ -339,31 +338,6 @@ class _ContactScreenState extends State<ContactScreen> {
     );
   }
 
-  /// "3.4 km" from your radio, or the coordinates while it has no location.
-  String _locationText(Contact contact, MeshCoreConnector connector) {
-    final latitude = connector.selfLatitude ?? 0;
-    final longitude = connector.selfLongitude ?? 0;
-    final there = LatLng(contact.latitude!, contact.longitude!);
-    if (latitude == 0 && longitude == 0) {
-      return '${there.latitude.toStringAsFixed(5)}, '
-          '${there.longitude.toStringAsFixed(5)}';
-    }
-    final km =
-        const Distance().as(
-          LengthUnit.Meter,
-          LatLng(latitude, longitude),
-          there,
-        ) /
-        1000;
-    final l10n = context.l10n;
-    final imperial =
-        context.read<AppSettingsService>().settings.unitSystem ==
-        UnitSystem.imperial;
-    return imperial
-        ? '${(km / 1.60934).toStringAsFixed(1)} ${l10n.units_mi}'
-        : '${km.toStringAsFixed(1)} ${l10n.units_km}';
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -375,6 +349,8 @@ class _ContactScreenState extends State<ContactScreen> {
     final login = _login;
     return Scaffold(
       appBar: AppBar(
+        title: AdaptiveAppBarTitle(l10n.contactPage_contact),
+        centerTitle: true,
         bottom: SyncProgressAppBarBottom(busy: _waiting.isNotEmpty),
         actions: [
           IconButton(
@@ -406,6 +382,7 @@ class _ContactScreenState extends State<ContactScreen> {
                   padding: const EdgeInsets.only(bottom: 24),
                   children: [
                     const RadioDisconnectedBanner(),
+                    const SizedBox(height: 8),
                     _header(contact, connector),
                     _buttons(contact, connector, offline),
                     ..._sections(contact, connector, offline),
@@ -420,42 +397,43 @@ class _ContactScreenState extends State<ContactScreen> {
   }
 
   Widget _header(Contact contact, MeshCoreConnector connector) {
-    final theme = Theme.of(context);
     final l10n = context.l10n;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-      child: Column(
-        children: [
-          ExcludeSemantics(child: ContactAvatar(contact: contact, size: 88)),
-          const SizedBox(height: 10),
-          Semantics(
-            header: true,
-            namesRoute: true,
-            label: contact.name,
-            excludeSemantics: true,
-            child: SelectableText(
-              contact.name,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+    final scheme = Theme.of(context).colorScheme;
+    final login = _login;
+    final heard = resolveContactLastSeen(contact);
+    final isFlood = (contact.pathOverride ?? contact.pathLength) < 0;
+    return NodeHeader(
+      summary: NodeSummary(
+        name: contact.name,
+        selectableName: true,
+        line: contact.typeLabel(l10n),
+        chips: [
+          if (login != null)
+            StatusChip(
+              label: login.isAdmin
+                  ? l10n.repeater_roleAdmin
+                  : l10n.repeater_roleGuest,
+              color: login.isAdmin ? scheme.primary : scheme.onSurfaceVariant,
             ),
+          StatusChip(
+            label: formatContactLastSeen(l10n, heard),
+            color: DateTime.now().difference(heard).inHours < 1
+                ? MeshPalette.signal
+                : scheme.onSurfaceVariant,
           ),
-          const SizedBox(height: 4),
-          Text(
-            [
-              contact.typeLabel(l10n),
-              // The Routing row shows it when there is one.
-              if (_routingIsButton(contact)) _routeLabel(contact, connector),
-              formatContactLastSeen(l10n, resolveContactLastSeen(contact)),
-            ].join(' · '),
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+          // The Routing row shows it when there is one.
+          if (_routingIsButton(contact))
+            StatusChip(
+              icon: isFlood ? Icons.waves : Icons.route,
+              label: _routeLabel(contact, connector).toUpperCase(),
+              color: scheme.onSurfaceVariant,
             ),
-          ),
         ],
       ),
+      publicKeyHex: contact.publicKeyHex,
+      type: contact.type,
+      latitude: contact.hasLocation ? contact.latitude : null,
+      longitude: contact.hasLocation ? contact.longitude : null,
     );
   }
 
@@ -708,12 +686,6 @@ class _ContactScreenState extends State<ContactScreen> {
           login.isAdmin
               ? l10n.repeater_managementTools
               : l10n.repeater_guestTools,
-          trailing: StatusChip(
-            label: login.isAdmin
-                ? l10n.repeater_roleAdmin
-                : l10n.repeater_roleGuest,
-            color: login.isAdmin ? scheme.primary : scheme.onSurfaceVariant,
-          ),
           rows: tools(),
         ),
       _Section(
@@ -735,31 +707,11 @@ class _ContactScreenState extends State<ContactScreen> {
               needsRadio: true,
               wait: _Wait.location,
             ),
-          if (contact.hasLocation)
-            row(
-              Icons.map_outlined,
-              l10n.map_location,
-              () => _open<void>(
-                NodeLocationScreen(
-                  name: contact.name,
-                  type: contact.type,
-                  latitude: contact.latitude!,
-                  longitude: contact.longitude!,
-                ),
-              ),
-              value: _locationText(contact, connector),
-            ),
         ],
       ),
       _Section(
         l10n.contactPage_contact,
         rows: [
-          row(
-            Icons.tag,
-            l10n.map_nodeId,
-            () => _openShare(contact),
-            value: contact.publicKeyPrefixHex(connector.pathHashByteWidth),
-          ),
           row(
             Icons.group_outlined,
             l10n.contactPage_groups,
@@ -921,10 +873,9 @@ typedef _TelemetryAccess = ({bool base, bool location, bool environment});
 /// A titled card of [rows]; nothing when there are none.
 class _Section extends StatelessWidget {
   final String label;
-  final Widget? trailing;
   final List<Widget> rows;
 
-  const _Section(this.label, {this.trailing, required this.rows});
+  const _Section(this.label, {required this.rows});
 
   @override
   Widget build(BuildContext context) {
@@ -932,7 +883,7 @@ class _Section extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(label, trailing: trailing),
+        SectionHeader(label),
         MeshCard(
           padding: EdgeInsets.zero,
           child: Column(
