@@ -63,7 +63,7 @@ void main() {
   );
   Finder button(String label) => find.byWidgetPredicate(
     (w) =>
-        w.runtimeType.toString() == '_RoundAction' &&
+        w.runtimeType.toString() == '_ActionButton' &&
         (w as dynamic).label == label,
   );
   Finder manageIcon(Contact contact) => find.descendant(

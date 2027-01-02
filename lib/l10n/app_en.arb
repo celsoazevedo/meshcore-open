@@ -5949,6 +5949,7 @@
   "settings_companionCliSubtitle": "Run commands on this companion radio",
   "contactPage_chat": "Chat",
   "contactPage_join": "Join",
+  "contactPage_locate": "Locate",
   "contactPage_manage": "Manage",
   "contactPage_trace": "Trace",
   "contactPage_connection": "Connection",

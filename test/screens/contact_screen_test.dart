@@ -16,6 +16,7 @@ import 'package:meshcore_open/models/path_selection.dart';
 import 'package:meshcore_open/screens/contact_screen.dart';
 import 'package:meshcore_open/screens/contacts_screen.dart';
 import 'package:meshcore_open/screens/share_contact_screen.dart';
+import 'package:meshcore_open/screens/telemetry_screen.dart';
 import 'package:meshcore_open/services/app_settings_service.dart';
 import 'package:meshcore_open/services/path_history_service.dart';
 import 'package:meshcore_open/services/repeater_version_probe.dart';
@@ -170,12 +171,12 @@ Set<String> _rows(WidgetTester tester) => {
     row.title,
 };
 
-/// Labels of the round buttons, in order, with whether each can be used.
+/// Labels of the buttons, in order, with whether each can be used.
 Map<String, bool> _buttons(WidgetTester tester) {
   final buttons = <String, bool>{};
   for (final element
       in find
-          .byWidgetPredicate((w) => w.runtimeType.toString() == '_RoundAction')
+          .byWidgetPredicate((w) => w.runtimeType.toString() == '_ActionButton')
           .evaluate()) {
     final button = element.widget as dynamic;
     buttons[button.label as String] = button.onTap != null;
@@ -187,7 +188,7 @@ Future<void> _tapButton(WidgetTester tester, String label) async {
   await tester.tap(
     find.byWidgetPredicate(
       (w) =>
-          w.runtimeType.toString() == '_RoundAction' &&
+          w.runtimeType.toString() == '_ActionButton' &&
           (w as dynamic).label == label,
     ),
   );
@@ -212,7 +213,7 @@ void main() {
       _l10n.contactPage_manage: true,
       _l10n.contacts_ping: true,
       _l10n.routing_title: true,
-      _l10n.common_share: true,
+      _l10n.contact_telemetry: true,
     });
     expect(
       find.text(_l10n.contactPage_afterLogin.toUpperCase()),
@@ -275,29 +276,87 @@ void main() {
     await tester.pump(const Duration(minutes: 5));
   });
 
-  testWidgets('Trace needs hops; without them Routing takes its place', (
+  testWidgets('Trace needs hops; without them Locate takes its place', (
     tester,
   ) async {
-    final far = _node('Far', advTypeChat, hops: 2);
-    await _pump(tester, _FakeRadio([far]), ContactScreen(contact: far));
-    expect(_buttons(tester).keys, [
-      _l10n.contactPage_chat,
-      _l10n.contactPage_trace,
-      _l10n.contact_telemetry,
-      _l10n.common_share,
-    ]);
-    expect(_row(tester, _l10n.routing_title).value, _l10n.chat_hopsCount(2));
+    for (final (type, hops, buttons, row) in [
+      (
+        advTypeChat,
+        2,
+        [
+          _l10n.contactPage_chat,
+          _l10n.contactPage_trace,
+          _l10n.routing_title,
+          _l10n.contact_telemetry,
+        ],
+        _l10n.map_requestLocation,
+      ),
+      (
+        advTypeChat,
+        0,
+        [
+          _l10n.contactPage_chat,
+          _l10n.routing_title,
+          _l10n.contact_telemetry,
+          _l10n.contactPage_locate,
+        ],
+        null,
+      ),
+      for (final (hops, row) in [(2, _l10n.contacts_pathTrace), (0, null)])
+        (
+          advTypeSensor,
+          hops,
+          [
+            _l10n.contact_telemetry,
+            _l10n.contactPage_chat,
+            _l10n.routing_title,
+            _l10n.contactPage_locate,
+          ],
+          row,
+        ),
+    ]) {
+      final node = _node('Node', type, hops: hops);
+      await _pump(
+        tester,
+        _FakeRadio([node]),
+        ContactScreen(key: UniqueKey(), contact: node),
+      );
+      final reason = 'type $type, $hops hops';
+      expect(_buttons(tester).keys, buttons, reason: reason);
+      // The action without a button stays in the list.
+      expect(
+        _rows(
+          tester,
+        ).intersection({_l10n.contacts_pathTrace, _l10n.map_requestLocation}),
+        {?row},
+        reason: reason,
+      );
+      expect(
+        find.text(
+          (hops == 0 ? _l10n.chat_direct : _l10n.chat_hopsCount(2))
+              .toUpperCase(),
+        ),
+        findsOneWidget,
+        reason: reason,
+      );
+    }
+  });
 
-    final near = _node('Near', advTypeChat, seed: 5);
-    await _pump(
-      tester,
-      _FakeRadio([near]),
-      ContactScreen(key: UniqueKey(), contact: near),
+  testWidgets('Telemetry on a repeater logs in first', (tester) async {
+    final hill = _node('Hill', advTypeRepeater);
+    final radio = _FakeRadio([hill]);
+    await _pump(tester, radio, ContactScreen(contact: hill));
+    await _tapButton(tester, _l10n.contact_telemetry);
+    expect(find.byType(TelemetryScreen), findsNothing);
+    final dialog = tester.widget<RepeaterLoginDialog>(
+      find.byType(RepeaterLoginDialog),
     );
-    expect(_buttons(tester).keys, contains(_l10n.routing_title));
-    expect(_buttons(tester).keys, isNot(contains(_l10n.contactPage_trace)));
-    expect(_rows(tester), isNot(contains(_l10n.routing_title)));
-    expect(find.text(_l10n.chat_direct.toUpperCase()), findsOneWidget);
+    Navigator.pop(tester.element(find.byType(RepeaterLoginDialog)));
+    dialog.onLogin('secret', false);
+    await tester.pump();
+    expect(find.byType(TelemetryScreen, skipOffstage: false), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 5));
   });
 
   testWidgets('the header shows the type, role, key and location', (
@@ -349,7 +408,7 @@ void main() {
       _l10n.contactPage_chat: true,
       _l10n.contactPage_manage: false,
       _l10n.contactPage_trace: false,
-      _l10n.common_share: true,
+      _l10n.routing_title: true,
     });
     expect(_row(tester, _l10n.contacts_ShareContact).onTap, isNull);
     expect(_row(tester, _l10n.contacts_removeFromContacts).onTap, isNull);
@@ -530,7 +589,8 @@ void main() {
     tester,
   ) async {
     final radio = await removeSlowly(tester);
-    await _tapButton(tester, _l10n.common_share);
+    await tester.tap(find.text(_l10n.shareContact_title));
+    await _settle(tester);
     expect(find.byType(ShareContactScreen), findsOneWidget);
     radio.removeGate!.complete();
     await _settle(tester);
@@ -641,7 +701,7 @@ void main() {
       final row = find.widgetWithText(SwitchListTile, title);
       expect(tester.widget<SwitchListTile>(row).onChanged, isNull);
     }
-    expect(_rows(tester), isNot(contains(_l10n.map_requestLocation)));
+    expect(_buttons(tester)[_l10n.contactPage_locate], isFalse);
     expect(_buttons(tester)[_l10n.contactPage_chat], isTrue);
   });
 
@@ -661,7 +721,10 @@ void main() {
         ContactScreen(key: UniqueKey(), contact: node),
       );
       expect(
-        _rows(tester).contains(_l10n.map_requestLocation),
+        {
+          ..._rows(tester),
+          ..._buttons(tester).keys,
+        }.any({_l10n.map_requestLocation, _l10n.contactPage_locate}.contains),
         shown,
         reason: 'type $type',
       );
@@ -695,7 +758,8 @@ void main() {
   testWidgets('Share opens the QR page with the node type', (tester) async {
     final hill = _node('Hill', advTypeRepeater);
     await _pump(tester, _FakeRadio([hill]), ContactScreen(contact: hill));
-    await _tapButton(tester, _l10n.common_share);
+    await tester.tap(find.text(_l10n.shareContact_title));
+    await _settle(tester);
     expect(
       tester.widget<ShareContactScreen>(find.byType(ShareContactScreen)).type,
       advTypeRepeater,

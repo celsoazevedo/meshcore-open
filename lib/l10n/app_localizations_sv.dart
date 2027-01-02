@@ -9949,6 +9949,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get contactPage_join => 'Join';
 
   @override
+  String get contactPage_locate => 'Locate';
+
+  @override
   String get contactPage_manage => 'Manage';
 
   @override

@@ -79,26 +79,26 @@ Tapping the avatar, a long-press, or a right-click (desktop apps and desktop bro
 
 Everything about one contact. It also opens from the name at the top of a direct or room chat, and from **Info** in the chat menu. Opening it sends nothing over the mesh.
 
-At the top, a card like the one on Device Info: name, type, when it was last heard, the public key (opens Share) and the location (opens the map) when it has one. It also shows Admin or Guest after a login, and the route when Routing is one of the buttons below. The favorite star is in the app bar. Four round buttons follow:
+At the top, a card like the one on Device Info: name, type, when it was last heard, the public key (opens Share) and the location (opens the map) when it has one. It also shows the current route, and Admin or Guest after a login. The favorite star is in the app bar. Four buttons follow:
 
 | Contact Type | Buttons |
 |---|---|
-| Chat | Chat, Trace, Telemetry, Share |
-| Repeater | Manage, Ping, Routing, Share |
-| Room | Join, Manage, Trace, Share |
-| Sensor | Telemetry, Chat, Trace, Share |
+| Chat | Chat, Trace, Routing, Telemetry; without hops Chat, Routing, Telemetry, Locate |
+| Repeater | Manage, Ping, Routing, Telemetry |
+| Room | Join, Manage, Trace, Routing |
+| Sensor | Telemetry, Chat, Routing, Locate |
 
-- Chat and sensor contacts can only be traced along a path with hops. Without one, Routing takes the place of Trace
-- **Manage** and **Join** log in first. After that they read **Status** and **Chat**
-- **Share** opens the QR code and the public key
+- Chat and sensor contacts can only be traced along a path with hops
+- **Locate** asks the contact for its position, like Update Location in the list. It needs a contact saved on the radio
+- **Manage** and **Join** log in first. After that they read **Status** and **Chat**. **Telemetry** on a repeater also logs in first
 
 The list under the buttons:
 
 | Section | Rows |
 |---|---|
 | Management Tools / Guest Tools | Repeaters and rooms, once logged in: see [Repeater Management](repeater-management.md#management-tools). Before login they are listed, disabled, under **After Login** |
-| Connection | Routing (with the current route), Update Location (chat and sensor contacts; asks the contact) |
-| Contact | Groups, Copy Contact to Clipboard (a `meshcore://<hex>` link), Share Contact by Advert (broadcasts the contact's advertisement one hop) |
+| Connection | Only on a path with hops: Update Location (chat contacts) or Path Trace (sensors), the one that is not a button |
+| Contact | Share Contact (QR code and public key), Groups, Copy Contact to Clipboard (a `meshcore://<hex>` link), Share Contact by Advert (broadcasts the contact's advertisement one hop) |
 | Chat | Not on repeaters: Bookmarks, Compression, Chat Background, Enable URL Images |
 | This Contact May Read | Not on repeaters: which of your radio's telemetry this contact can ask for (Base, Location, Environment). Applies when the matching mode in Settings → Privacy is Allow by Contact |
 | Remove | Clear Chat (not on repeaters) and Remove from Contacts |

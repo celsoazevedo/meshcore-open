@@ -16568,6 +16568,12 @@ abstract class AppLocalizations {
   /// **'Join'**
   String get contactPage_join;
 
+  /// No description provided for @contactPage_locate.
+  ///
+  /// In en, this message translates to:
+  /// **'Locate'**
+  String get contactPage_locate;
+
   /// No description provided for @contactPage_manage.
   ///
   /// In en, this message translates to:

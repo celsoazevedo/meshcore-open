@@ -49,7 +49,7 @@ import 'telemetry_screen.dart';
 /// A login to a repeater or room.
 typedef ContactLogin = ({String password, bool isAdmin});
 
-/// Everything about one contact: its main actions as round buttons, then the
+/// Everything about one contact: its four main actions as buttons, then the
 /// rest as a list. Logging in to a repeater or room adds its tools.
 ///
 /// Pops `true` once the contact was removed.
@@ -149,12 +149,12 @@ class _ContactScreenState extends State<ContactScreen> {
     if (removed == true && mounted) Navigator.pop(context, true);
   }
 
-  void _logIn(Contact contact, {bool thenChat = false}) {
+  void _logIn(Contact contact, {VoidCallback? then}) {
     if (!ensureRadioConnected(context)) return;
     void onLogin(String password, bool isAdmin) {
       if (!mounted) return;
       setState(() => _login = (password: password, isAdmin: isAdmin));
-      if (thenChat) unawaited(_openChat(contact));
+      then?.call();
     }
 
     showDialog<void>(
@@ -187,6 +187,9 @@ class _ContactScreenState extends State<ContactScreen> {
       ),
     );
   }
+
+  Future<void> _locate(Contact contact) =>
+      _wait(_Wait.location, () => _updateLocation(contact));
 
   Future<void> _updateLocation(Contact contact) async {
     final result = await requestTelemetryLocation(
@@ -421,13 +424,13 @@ class _ContactScreenState extends State<ContactScreen> {
                 ? MeshPalette.signal
                 : scheme.onSurfaceVariant,
           ),
-          // The Routing row shows it when there is one.
-          if (_routingIsButton(contact))
-            StatusChip(
-              icon: isFlood ? Icons.waves : Icons.route,
-              label: _routeLabel(contact, connector).toUpperCase(),
-              color: scheme.onSurfaceVariant,
-            ),
+          StatusChip(
+            icon: isFlood ? Icons.waves : Icons.route,
+            label: contact
+                .pathLabel(l10n, pathHashByteWidth: connector.pathHashByteWidth)
+                .toUpperCase(),
+            color: scheme.onSurfaceVariant,
+          ),
         ],
       ),
       publicKeyHex: contact.publicKeyHex,
@@ -445,75 +448,82 @@ class _ContactScreenState extends State<ContactScreen> {
         : connector.getUnreadCountForContact(contact);
     VoidCallback? radio(VoidCallback action) => offline ? null : action;
 
-    _RoundAction chat({bool primary = true}) => _RoundAction(
+    _ActionButton chat({bool primary = true}) => _ActionButton(
       icon: Icons.chat_bubble_outline,
       label: l10n.contactPage_chat,
       badge: unread,
       primary: primary,
       onTap: () => _openChat(contact),
     );
-    _RoundAction telemetry({bool primary = false}) => _RoundAction(
+    _ActionButton telemetry({bool primary = false}) => _ActionButton(
       icon: Icons.bar_chart,
       label: l10n.contact_telemetry,
       primary: primary,
-      onTap: radio(() => _open<void>(TelemetryScreen(contact: contact))),
+      // Repeaters answer only those who logged in.
+      onTap: radio(
+        () => contact.type == advTypeRepeater && !loggedIn
+            ? _logIn(contact, then: () => _openTelemetry(contact))
+            : _openTelemetry(contact),
+      ),
     );
     // Before login: log in. After it: the first tool.
-    _RoundAction manage({bool primary = false}) => loggedIn
-        ? _RoundAction(
+    _ActionButton manage({bool primary = false}) => loggedIn
+        ? _ActionButton(
             icon: Icons.analytics_outlined,
             label: l10n.repeater_status,
             primary: primary,
             onTap: radio(() => _openStatus(contact)),
           )
-        : _RoundAction(
+        : _ActionButton(
             icon: Icons.admin_panel_settings_outlined,
             label: l10n.contactPage_manage,
             primary: primary,
             onTap: radio(() => _logIn(contact)),
           );
-    final trace = _RoundAction(
+    final trace = _ActionButton(
       icon: Icons.radar,
       label: contact.type == advTypeRepeater
           ? l10n.contacts_ping
           : l10n.contactPage_trace,
       onTap: radio(() => _trace(contact)),
     );
-    final routing = _RoundAction(
+    final routing = _ActionButton(
       icon: Icons.route,
       label: l10n.routing_title,
       onTap: () => ContactRoutingSheet.show(context, contact: contact),
     );
-    final share = _RoundAction(
-      icon: Icons.qr_code_2,
-      label: l10n.common_share,
-      onTap: () => _openShare(contact),
+    final locate = _ActionButton(
+      icon: Icons.my_location,
+      label: l10n.contactPage_locate,
+      busy: _waiting.contains(_Wait.location),
+      onTap: _isSaved(connector) ? radio(() => _locate(contact)) : null,
     );
 
     final actions = switch (contact.type) {
-      advTypeRepeater => [manage(primary: true), trace, routing, share],
+      advTypeRepeater => [manage(primary: true), trace, routing, telemetry()],
       // Offline a room opens its saved history; logging in needs the radio.
       advTypeRoom => [
         loggedIn || offline || widget.fromChat
             ? chat()
-            : _RoundAction(
+            : _ActionButton(
                 icon: Icons.meeting_room_outlined,
                 label: l10n.contactPage_join,
                 badge: unread,
                 primary: true,
-                onTap: () => _logIn(contact, thenChat: true),
+                onTap: () => _logIn(contact, then: () => _openChat(contact)),
               ),
         manage(),
         trace,
-        share,
+        routing,
       ],
       advTypeSensor => [
         telemetry(primary: true),
         chat(primary: false),
-        _canTrace(contact) ? trace : routing,
-        share,
+        routing,
+        locate,
       ],
-      _ => [chat(), _canTrace(contact) ? trace : routing, telemetry(), share],
+      _ when _canTrace(contact) => [chat(), trace, routing, telemetry()],
+      _ => [chat(), routing, telemetry(), locate],
     };
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
@@ -541,14 +551,8 @@ class _ContactScreenState extends State<ContactScreen> {
   /// Chat and sensor nodes answer a trace only along a path with hops.
   bool _canTrace(Contact contact) => contact.pathLength > 0;
 
-  bool _routingIsButton(Contact contact) => switch (contact.type) {
-    advTypeRepeater => true,
-    advTypeRoom => false,
-    _ => !_canTrace(contact),
-  };
-
-  String _routeLabel(Contact contact, MeshCoreConnector connector) => contact
-      .pathLabel(context.l10n, pathHashByteWidth: connector.pathHashByteWidth);
+  void _openTelemetry(Contact contact) =>
+      _open<void>(TelemetryScreen(contact: contact));
 
   void _openShare(Contact contact) => _open<void>(
     ShareContactScreen(
@@ -691,27 +695,34 @@ class _ContactScreenState extends State<ContactScreen> {
       _Section(
         l10n.contactPage_connection,
         rows: [
-          if (!_routingIsButton(contact))
-            row(
-              Icons.route,
-              l10n.routing_title,
-              () => ContactRoutingSheet.show(context, contact: contact),
-              value: _routeLabel(contact, connector),
-            ),
-          // Repeaters and rooms only send GPS to logged-in admins.
-          if (saved && !isRepeater && !isRoom)
-            row(
-              Icons.my_location,
-              l10n.map_requestLocation,
-              () => _wait(_Wait.location, () => _updateLocation(contact)),
-              needsRadio: true,
-              wait: _Wait.location,
-            ),
+          // With hops, the one of these two that is not a button. Repeaters and
+          // rooms can be traced from theirs and send GPS only to admins.
+          if (!isRepeater && !isRoom && _canTrace(contact))
+            if (contact.type == advTypeSensor)
+              row(
+                Icons.radar,
+                l10n.contacts_pathTrace,
+                () => _trace(contact),
+                needsRadio: true,
+              )
+            else if (saved)
+              row(
+                Icons.my_location,
+                l10n.map_requestLocation,
+                () => _locate(contact),
+                needsRadio: true,
+                wait: _Wait.location,
+              ),
         ],
       ),
       _Section(
         l10n.contactPage_contact,
         rows: [
+          row(
+            Icons.qr_code_2,
+            l10n.shareContact_title,
+            () => _openShare(contact),
+          ),
           row(
             Icons.group_outlined,
             l10n.contactPage_groups,
@@ -900,19 +911,22 @@ class _Section extends StatelessWidget {
   }
 }
 
-/// A 52px round button over its label. A null [onTap] dims it.
-class _RoundAction extends StatelessWidget {
+/// A 52px rounded square over its label. A null [onTap] dims it; [busy] shows
+/// the spinner instead of the icon and ignores taps.
+class _ActionButton extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
   final bool primary;
+  final bool busy;
   final int badge;
 
-  const _RoundAction({
+  const _ActionButton({
     required this.icon,
     required this.label,
     required this.onTap,
     this.primary = false,
+    this.busy = false,
     this.badge = 0,
   });
 
@@ -929,9 +943,9 @@ class _RoundAction extends StatelessWidget {
     return MergeSemantics(
       child: Semantics(
         button: true,
-        enabled: onTap != null,
+        enabled: onTap != null && !busy,
         child: InkWell(
-          onTap: onTap,
+          onTap: busy ? null : onTap,
           borderRadius: BorderRadius.circular(MeshRadii.md),
           child: Opacity(
             opacity: onTap == null ? 0.5 : 1,
@@ -946,20 +960,28 @@ class _RoundAction extends StatelessWidget {
                         width: 52,
                         height: 52,
                         decoration: BoxDecoration(
-                          shape: BoxShape.circle,
+                          borderRadius: BorderRadius.circular(MeshRadii.md),
                           color: fill,
                         ),
-                        child: Icon(
-                          icon,
-                          size: 24,
-                          color: primary
-                              ? scheme.onPrimary
-                              : readableAccent(
-                                  scheme.primary,
-                                  fill,
-                                  minContrast: 3,
+                        alignment: Alignment.center,
+                        child: busy
+                            ? const SizedBox.square(
+                                dimension: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
                                 ),
-                        ),
+                              )
+                            : Icon(
+                                icon,
+                                size: 24,
+                                color: primary
+                                    ? scheme.onPrimary
+                                    : readableAccent(
+                                        scheme.primary,
+                                        fill,
+                                        minContrast: 3,
+                                      ),
+                              ),
                       ),
                       if (badge > 0)
                         PositionedDirectional(
