@@ -108,9 +108,6 @@ class DirectRepeater {
 
   /// The average SNR of its packets in [HeardRepeaters.window].
   final double snr;
-
-  /// The SNR of its latest packet.
-  final double lastSnr;
   final DateTime lastUpdated;
 
   /// See [HeardRepeater.shared].
@@ -120,11 +117,9 @@ class DirectRepeater {
     required List<int> pubkeyPrefix,
     this.contactKeyHex,
     required this.snr,
-    double? lastSnr,
     DateTime? lastUpdated,
     this.shared = false,
   }) : pubkeyPrefix = List.unmodifiable(pubkeyPrefix),
-       lastSnr = lastSnr ?? snr,
        lastUpdated = lastUpdated ?? DateTime.now();
 
   String get pubkeyPrefixHex => pubkeyPrefix
@@ -757,12 +752,13 @@ class MeshCoreConnector extends ChangeNotifier {
     );
   }
 
-  List<Contact> get allContacts => List.unmodifiable([
+  /// A saved contact can also be in the discovered list; the set keeps one.
+  List<Contact> get allContacts => List.unmodifiable({
     ..._contacts,
     ..._discoveredContacts.where(
       (c) => !c.isActive && c.publicKeyHex != selfPublicKeyHex,
     ),
-  ]);
+  });
 
   List<Contact> get allContactsUnfiltered =>
       List.unmodifiable([..._contacts, ..._discoveredContacts]);
@@ -889,7 +885,7 @@ class MeshCoreConnector extends ChangeNotifier {
   double? get selfLatitude => _selfLatitude;
   double? get selfLongitude => _selfLongitude;
 
-  /// The repeaters in [heardRepeaters], for the signal icon and path
+  /// The repeaters in [heardRepeaters], for the status pill and path
   /// quality.
   List<DirectRepeater> get directRepeaters => [
     for (final r in heardRepeaters.repeaters(keyIdBytes: _pathHashByteWidth))
@@ -900,7 +896,6 @@ class MeshCoreConnector extends ChangeNotifier {
         ],
         contactKeyHex: r.keyHex?.toLowerCase(),
         snr: r.averageSnr,
-        lastSnr: r.lastSnr,
         lastUpdated: r.lastHeard,
         shared: r.shared,
       ),
@@ -925,11 +920,9 @@ class MeshCoreConnector extends ChangeNotifier {
 
   bool get supportsCompanionRadioStats => (_firmwareVerCode ?? 0) >= 8;
 
-  bool get radioStatsAirActivityPulse {
-    final sw = _airtimeBumpStopwatch;
-    if (sw == null || !sw.isRunning) return false;
-    return sw.elapsed < const Duration(seconds: 2);
-  }
+  /// Goes up with every packet heard, and when the stats show that the radio
+  /// sent something. The activity dot blinks with it.
+  final ValueNotifier<int> radioActivity = ValueNotifier(0);
 
   int? get currentFreqHz => _currentFreqHz;
   int? get currentBwHz => _currentBwHz;
@@ -2879,7 +2872,7 @@ class MeshCoreConnector extends ChangeNotifier {
   }
 
   /// Start of the post-inbound cool-down: the later of BLE message RX time and
-  /// companion airtime bump ([_airtimeBumpStopwatch], same as the activity dot).
+  /// companion airtime bump ([_airtimeBumpStopwatch]).
   DateTime _postTxBackoffAnchor(DateTime lastInboundRxTime) {
     if (!supportsCompanionRadioStats) return lastInboundRxTime;
     final sw = _airtimeBumpStopwatch;
@@ -2890,7 +2883,7 @@ class MeshCoreConnector extends ChangeNotifier {
 
   Future<void> _waitForRadioQuiet({required DateTime lastInboundRxTime}) async {
     // Wait for backoff after inbound traffic / RF airtime (avoid collision with
-    // mesh propagation). Elapsed time uses the dot's airtime bump when newer.
+    // mesh propagation). Elapsed time uses the airtime bump when newer.
     final backoffTargetMs = _contactMessageBackoffTargetMs();
     final anchor = _postTxBackoffAnchor(lastInboundRxTime);
     final msSinceAnchor = DateTime.now().difference(anchor).inMilliseconds;
@@ -8016,6 +8009,7 @@ class MeshCoreConnector extends ChangeNotifier {
       case pushCodeLogRxData:
         _lastRadioRxTime = DateTime.now();
         if (frame.length < 4) break;
+        radioActivity.value++;
         // Every packet heard is channel activity, even one the radio drops.
         if (_selfPublicKey != null) {
           radioStatsHistory.recordPacket(rssi: frame[2].toSigned(8));
@@ -8460,6 +8454,11 @@ class MeshCoreConnector extends ChangeNotifier {
       _airtimeBumpStopwatch!.start();
     }
     _prevTotalAirSecs = total;
+    // The first stats of a connection have nothing to compare with.
+    final before = _latestRadioStats;
+    if (before != null && stats.txAirSecs > before.txAirSecs) {
+      radioActivity.value++;
+    }
     _latestRadioStats = stats;
     if (_selfPublicKey != null) {
       radioStatsHistory.recordStats(stats);
@@ -11402,6 +11401,7 @@ class MeshCoreConnector extends ChangeNotifier {
     _gpsLocationPollTimer?.cancel();
     _radioStatsPollTimer?.cancel();
     radioStatsNotifier.dispose();
+    radioActivity.dispose();
     _receivedFramesController.close();
     _contactsFullController.close();
     _usbManager.dispose();

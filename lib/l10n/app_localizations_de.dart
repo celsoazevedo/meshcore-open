@@ -6148,10 +6148,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get snrIndicator_unknownRepeater => 'Unbekannter Repeater';
 
   @override
-  String get snrIndicator_unknownRepeaterHint =>
-      'Dieser Repeater ist noch nicht in Ihren Kontakten. Name, Standort und Optionen erscheinen, sobald Ihr Funkgerät seinen Advert empfängt.';
-
-  @override
   String get contactsSettings_title => 'Kontakteinstellungen';
 
   @override
@@ -10145,14 +10141,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Anmeldung mit gespeichertem Passwort…';
 
   @override
-  String get snrIndicator_about =>
-      'Dieses Symbol zeigt, wie gut Ihr Funkgerät Repeater in der Nähe empfängt. Mehr Balken bedeuten ein stärkeres Signal.';
-
-  @override
-  String get snrIndicator_noneHeard =>
-      'Ihr Funkgerät hat noch keinen Repeater direkt empfangen. Sobald das passiert, erscheint hier das Signal, und Sie können darauf tippen, um die Liste zu sehen.';
-
-  @override
   String get contacts_showOnMap => 'Auf Karte zeigen';
 
   @override
@@ -10284,6 +10272,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get settingsSearch_wordsTextSize =>
       'Schriftgröße, größere Schrift, große Buchstaben, vergrößern, Zoom';
+
+  @override
+  String get settingsSearch_wordsStatusPill =>
+      'obere Leiste, Symbol, Anzeige, Pille, SNR';
 
   @override
   String get settingsSearch_wordsLanguage =>
@@ -11380,4 +11372,81 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get backupRestore_telemetryHistory => 'Telemetrieverlauf';
+
+  @override
+  String get statusPanel_radio => 'Funk';
+
+  @override
+  String get statusPill_title => 'Statusanzeige';
+
+  @override
+  String get statusPill_subtitle => 'Design, Reihenfolge und Inhalt';
+
+  @override
+  String get statusPill_label => 'Status des Funkgeräts';
+
+  @override
+  String get statusPill_design => 'Design';
+
+  @override
+  String get statusPill_simple => 'Einfach';
+
+  @override
+  String get statusPill_graph => 'Diagramm';
+
+  @override
+  String get statusPill_classic => 'Klassisch';
+
+  @override
+  String get statusPill_circle => 'Kreis';
+
+  @override
+  String get statusPill_twoCircles => 'Zwei Kreise';
+
+  @override
+  String statusPill_options(String design) {
+    return 'Optionen: $design';
+  }
+
+  @override
+  String get statusPill_sample =>
+      'Beispielwerte, bis das Funkgerät eigene meldet';
+
+  @override
+  String get statusPill_repeaterId => 'Repeater-ID';
+
+  @override
+  String get statusPill_idLength => 'ID-Länge';
+
+  @override
+  String get statusPill_batteryPercentage => 'Akku in Prozent';
+
+  @override
+  String get statusPill_activity => 'Aktivität';
+
+  @override
+  String get statusPill_activitySubtitle => 'Blinkt bei jedem gehörten Paket';
+
+  @override
+  String statusPill_lastOne(String part) {
+    return 'Bleibt an, solange „$part“ aus ist';
+  }
+
+  @override
+  String get statusPill_textLeft => 'Text links';
+
+  @override
+  String get statusPill_order => 'Reihenfolge';
+
+  @override
+  String get statusPill_batteryFirst => 'Akku zuerst';
+
+  @override
+  String get statusPill_signalFirst => 'Signal zuerst';
+
+  @override
+  String get statusPill_percentageOnTop => 'Prozent oben';
+
+  @override
+  String get statusPill_idOnTop => 'ID oben';
 }

@@ -5836,10 +5836,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get snrIndicator_unknownRepeater => '不明なリピータ';
 
   @override
-  String get snrIndicator_unknownRepeaterHint =>
-      'このリピータはまだ連絡先にありません。ラジオがアドバートを受信すると、名前、場所、オプションが表示されます。';
-
-  @override
   String get contactsSettings_title => '連絡先設定';
 
   @override
@@ -9684,14 +9680,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get login_usingSavedPassword => '保存したパスワードでログインしています…';
 
   @override
-  String get snrIndicator_about =>
-      'このアイコンは、無線機が近くのリピータをどれだけよく受信できるかを示します。バーが多いほど信号が強いです。';
-
-  @override
-  String get snrIndicator_noneHeard =>
-      '無線機はまだリピータを直接受信していません。受信すると、ここに信号が表示され、タップして一覧を見られます。';
-
-  @override
   String get contacts_showOnMap => '地図で表示';
 
   @override
@@ -9808,6 +9796,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsSearch_wordsTextSize => 'フォントサイズ, 文字を大きく, 大きい文字, 拡大, ズーム';
+
+  @override
+  String get settingsSearch_wordsStatusPill => '上部バー, アイコン, インジケーター, 電波, SNR';
 
   @override
   String get settingsSearch_wordsLanguage => '言語変更, 日本語, 英語, 切り替え';
@@ -10873,4 +10864,80 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get backupRestore_telemetryHistory => 'テレメトリーの履歴';
+
+  @override
+  String get statusPanel_radio => '無線';
+
+  @override
+  String get statusPill_title => 'ステータス表示';
+
+  @override
+  String get statusPill_subtitle => 'デザイン、順序、表示内容';
+
+  @override
+  String get statusPill_label => '無線機の状態';
+
+  @override
+  String get statusPill_design => 'デザイン';
+
+  @override
+  String get statusPill_simple => 'シンプル';
+
+  @override
+  String get statusPill_graph => 'グラフ';
+
+  @override
+  String get statusPill_classic => 'クラシック';
+
+  @override
+  String get statusPill_circle => 'サークル';
+
+  @override
+  String get statusPill_twoCircles => '2つのサークル';
+
+  @override
+  String statusPill_options(String design) {
+    return '$designのオプション';
+  }
+
+  @override
+  String get statusPill_sample => '無線機から値が届くまでのサンプル値です';
+
+  @override
+  String get statusPill_repeaterId => 'リピータ ID';
+
+  @override
+  String get statusPill_idLength => 'ID の長さ';
+
+  @override
+  String get statusPill_batteryPercentage => 'バッテリー残量（%）';
+
+  @override
+  String get statusPill_activity => '無線の動作';
+
+  @override
+  String get statusPill_activitySubtitle => 'パケットを受信するたびに点滅';
+
+  @override
+  String statusPill_lastOne(String part) {
+    return '「$part」がオフの間はオフにできません';
+  }
+
+  @override
+  String get statusPill_textLeft => 'テキストを左に表示';
+
+  @override
+  String get statusPill_order => '順序';
+
+  @override
+  String get statusPill_batteryFirst => 'バッテリーを先に';
+
+  @override
+  String get statusPill_signalFirst => '信号を先に';
+
+  @override
+  String get statusPill_percentageOnTop => '%を上に';
+
+  @override
+  String get statusPill_idOnTop => 'ID を上に';
 }

@@ -23,6 +23,7 @@ import '../theme/mesh_theme.dart';
 import '../utils/app_logger.dart';
 import '../utils/compact_duration.dart';
 import '../utils/file_save.dart';
+import '../utils/on_screen.dart';
 import '../utils/radio_actions.dart';
 import '../utils/platform_info.dart';
 import '../utils/radio_guard.dart';
@@ -283,13 +284,7 @@ class _DeviceInfoScreenState extends State<DeviceInfoScreen> {
     var ticks = 0;
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
-      final state = WidgetsBinding.instance.lifecycleState;
-      final away =
-          state != null &&
-          state != AppLifecycleState.resumed &&
-          state != AppLifecycleState.inactive;
-      // TickerMode is off under another page, not under a dialog.
-      if (away || !TickerMode.valuesOf(context).enabled) {
+      if (!isOnScreen(context)) {
         _hidden = true;
         return;
       }

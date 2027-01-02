@@ -6077,10 +6077,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get snrIndicator_unknownRepeater => 'Okänd repeater';
 
   @override
-  String get snrIndicator_unknownRepeaterHint =>
-      'Den här repeatern finns inte bland dina kontakter än. Dess namn, plats och alternativ visas när din radio tar emot dess annons.';
-
-  @override
   String get contactsSettings_title => 'Kontaktinställningar';
 
   @override
@@ -10045,14 +10041,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get login_usingSavedPassword => 'Loggar in med ditt sparade lösenord…';
 
   @override
-  String get snrIndicator_about =>
-      'Ikonen visar hur bra din radio hör repeatrar i närheten. Fler staplar betyder starkare signal.';
-
-  @override
-  String get snrIndicator_noneHeard =>
-      'Din radio har inte hört någon repeater direkt än. När den gör det visas signalen här, och du kan trycka på den för att se listan.';
-
-  @override
   String get contacts_showOnMap => 'Visa på kartan';
 
   @override
@@ -10184,6 +10172,10 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get settingsSearch_wordsTextSize =>
       'teckenstorlek, större text, stora bokstäver, förstora, zoom';
+
+  @override
+  String get settingsSearch_wordsStatusPill =>
+      'övre fältet, ikon, indikator, piller, SNR';
 
   @override
   String get settingsSearch_wordsLanguage =>
@@ -11278,4 +11270,80 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get backupRestore_telemetryHistory => 'Telemetrihistorik';
+
+  @override
+  String get statusPanel_radio => 'Radio';
+
+  @override
+  String get statusPill_title => 'Statusindikator';
+
+  @override
+  String get statusPill_subtitle => 'Utseende, ordning och innehåll';
+
+  @override
+  String get statusPill_label => 'Radions status';
+
+  @override
+  String get statusPill_design => 'Utseende';
+
+  @override
+  String get statusPill_simple => 'Enkel';
+
+  @override
+  String get statusPill_graph => 'Diagram';
+
+  @override
+  String get statusPill_classic => 'Klassisk';
+
+  @override
+  String get statusPill_circle => 'Cirkel';
+
+  @override
+  String get statusPill_twoCircles => 'Två cirklar';
+
+  @override
+  String statusPill_options(String design) {
+    return 'Alternativ: $design';
+  }
+
+  @override
+  String get statusPill_sample => 'Exempelvärden tills radion skickar egna';
+
+  @override
+  String get statusPill_repeaterId => 'Repeater-ID';
+
+  @override
+  String get statusPill_idLength => 'ID-längd';
+
+  @override
+  String get statusPill_batteryPercentage => 'Batteriprocent';
+
+  @override
+  String get statusPill_activity => 'Radions aktivitet';
+
+  @override
+  String get statusPill_activitySubtitle => 'Blinkar för varje hört paket';
+
+  @override
+  String statusPill_lastOne(String part) {
+    return 'Förblir på medan ”$part” är av';
+  }
+
+  @override
+  String get statusPill_textLeft => 'Text till vänster';
+
+  @override
+  String get statusPill_order => 'Ordning';
+
+  @override
+  String get statusPill_batteryFirst => 'Batteri först';
+
+  @override
+  String get statusPill_signalFirst => 'Signal först';
+
+  @override
+  String get statusPill_percentageOnTop => 'Procent överst';
+
+  @override
+  String get statusPill_idOnTop => 'ID överst';
 }

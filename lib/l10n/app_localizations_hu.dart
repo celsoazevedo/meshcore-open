@@ -6129,10 +6129,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get snrIndicator_unknownRepeater => 'Ismeretlen átjátszó';
 
   @override
-  String get snrIndicator_unknownRepeaterHint =>
-      'Ez az átjátszó még nincs a névjegyeid között. A neve, helye és beállításai akkor jelennek meg, amikor a rádiód megkapja a hirdetését.';
-
-  @override
   String get contactsSettings_title => 'Névjegyek beállításai';
 
   @override
@@ -10103,14 +10099,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get login_usingSavedPassword => 'Bejelentkezés a mentett jelszóval…';
 
   @override
-  String get snrIndicator_about =>
-      'Ez az ikon mutatja, milyen jól hallja a rádiója a közeli átjátszókat. Több vonal erősebb jelet jelent.';
-
-  @override
-  String get snrIndicator_noneHeard =>
-      'A rádiója még nem hallott közvetlenül átjátszót. Amikor hall, itt megjelenik a jel, és rákoppintva láthatja a listát.';
-
-  @override
   String get contacts_showOnMap => 'Mutatás a térképen';
 
   @override
@@ -10241,6 +10229,10 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String get settingsSearch_wordsTextSize =>
       'betűméret, nagyobb szöveg, nagy betűk, nagyítás, zoom';
+
+  @override
+  String get settingsSearch_wordsStatusPill =>
+      'felső sáv, ikon, jelző, akku, SNR';
 
   @override
   String get settingsSearch_wordsLanguage =>
@@ -11335,4 +11327,82 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get backupRestore_telemetryHistory => 'Telemetria-előzmények';
+
+  @override
+  String get statusPanel_radio => 'Rádió';
+
+  @override
+  String get statusPill_title => 'Állapotjelző';
+
+  @override
+  String get statusPill_subtitle => 'Megjelenés, sorrend és tartalom';
+
+  @override
+  String get statusPill_label => 'A rádió állapota';
+
+  @override
+  String get statusPill_design => 'Megjelenés';
+
+  @override
+  String get statusPill_simple => 'Egyszerű';
+
+  @override
+  String get statusPill_graph => 'Grafikon';
+
+  @override
+  String get statusPill_classic => 'Klasszikus';
+
+  @override
+  String get statusPill_circle => 'Kör';
+
+  @override
+  String get statusPill_twoCircles => 'Két kör';
+
+  @override
+  String statusPill_options(String design) {
+    return 'Beállítások: $design';
+  }
+
+  @override
+  String get statusPill_sample =>
+      'Mintaértékek, amíg a rádió nem küldi a sajátjait';
+
+  @override
+  String get statusPill_repeaterId => 'Átjátszó azonosítója';
+
+  @override
+  String get statusPill_idLength => 'Azonosító hossza';
+
+  @override
+  String get statusPill_batteryPercentage => 'Akkumulátor százaléka';
+
+  @override
+  String get statusPill_activity => 'A rádió aktivitása';
+
+  @override
+  String get statusPill_activitySubtitle =>
+      'Minden hallott csomagnál felvillan';
+
+  @override
+  String statusPill_lastOne(String part) {
+    return 'Bekapcsolva marad, amíg a(z) „$part” ki van kapcsolva';
+  }
+
+  @override
+  String get statusPill_textLeft => 'Szöveg a bal oldalon';
+
+  @override
+  String get statusPill_order => 'Sorrend';
+
+  @override
+  String get statusPill_batteryFirst => 'Elöl az akkumulátor';
+
+  @override
+  String get statusPill_signalFirst => 'Elöl a jel';
+
+  @override
+  String get statusPill_percentageOnTop => 'Százalék felül';
+
+  @override
+  String get statusPill_idOnTop => 'Azonosító felül';
 }

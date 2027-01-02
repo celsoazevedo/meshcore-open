@@ -252,7 +252,7 @@ void main() {
           for (final r in connector.heardRepeaters.repeaters()) r.keyHex: r,
         };
         expect(heard[repeaterHex]?.packets, 1);
-        expect(heard[repeaterHex]?.lastSnr, 5.0);
+        expect(heard[repeaterHex]?.averageSnr, 5.0);
         expect(
           heard.containsKey(
             pubKeyToHex(Uint8List.fromList(sensor)).toUpperCase(),

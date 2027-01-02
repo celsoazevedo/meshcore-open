@@ -5699,10 +5699,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get snrIndicator_unknownRepeater => '未知中继器';
 
   @override
-  String get snrIndicator_unknownRepeaterHint =>
-      '此中继器还不在你的联系人中。待你的无线电收到它的广播后，将显示其名称、位置和选项。';
-
-  @override
   String get contactsSettings_title => '联系人设置';
 
   @override
@@ -9501,13 +9497,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get login_usingSavedPassword => '正在使用已保存的密码登录…';
 
   @override
-  String get snrIndicator_about => '此图标显示您的无线电接收附近转发节点的情况。格数越多，信号越强。';
-
-  @override
-  String get snrIndicator_noneHeard =>
-      '您的无线电还没有直接收到任何转发节点。收到后，这里会显示信号，点按即可查看列表。';
-
-  @override
   String get contacts_showOnMap => '在地图上显示';
 
   @override
@@ -9623,6 +9612,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsSearch_wordsTextSize => '字体大小, 字号, 放大字体, 大字, 缩放';
+
+  @override
+  String get settingsSearch_wordsStatusPill => '顶栏, 图标, 指示器, 信号, SNR';
 
   @override
   String get settingsSearch_wordsLanguage => '切换语言, 中文, 英文, 修改语言';
@@ -10681,4 +10673,80 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get backupRestore_telemetryHistory => '遥测历史记录';
+
+  @override
+  String get statusPanel_radio => '无线电';
+
+  @override
+  String get statusPill_title => '状态指示器';
+
+  @override
+  String get statusPill_subtitle => '样式、顺序和显示内容';
+
+  @override
+  String get statusPill_label => '电台状态';
+
+  @override
+  String get statusPill_design => '样式';
+
+  @override
+  String get statusPill_simple => '简洁';
+
+  @override
+  String get statusPill_graph => '图表';
+
+  @override
+  String get statusPill_classic => '经典';
+
+  @override
+  String get statusPill_circle => '圆环';
+
+  @override
+  String get statusPill_twoCircles => '双圆环';
+
+  @override
+  String statusPill_options(String design) {
+    return '$design选项';
+  }
+
+  @override
+  String get statusPill_sample => '电台上报数据前显示的示例值';
+
+  @override
+  String get statusPill_repeaterId => '中继器 ID';
+
+  @override
+  String get statusPill_idLength => 'ID 长度';
+
+  @override
+  String get statusPill_batteryPercentage => '电池百分比';
+
+  @override
+  String get statusPill_activity => '无线电活动';
+
+  @override
+  String get statusPill_activitySubtitle => '每听到一个数据包就闪烁';
+
+  @override
+  String statusPill_lastOne(String part) {
+    return '“$part”关闭时无法关闭';
+  }
+
+  @override
+  String get statusPill_textLeft => '文字在左侧';
+
+  @override
+  String get statusPill_order => '顺序';
+
+  @override
+  String get statusPill_batteryFirst => '电池在前';
+
+  @override
+  String get statusPill_signalFirst => '信号在前';
+
+  @override
+  String get statusPill_percentageOnTop => '百分比在上';
+
+  @override
+  String get statusPill_idOnTop => 'ID 在上';
 }

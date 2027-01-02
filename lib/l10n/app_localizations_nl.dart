@@ -6110,10 +6110,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get snrIndicator_unknownRepeater => 'Onbekende repeater';
 
   @override
-  String get snrIndicator_unknownRepeaterHint =>
-      'Deze repeater staat nog niet in je contacten. Naam, locatie en opties verschijnen zodra je radio zijn advert ontvangt.';
-
-  @override
   String get contactsSettings_title => 'Instellingen voor contacten';
 
   @override
@@ -10091,14 +10087,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'Inloggen met je opgeslagen wachtwoord…';
 
   @override
-  String get snrIndicator_about =>
-      'Dit pictogram laat zien hoe goed je radio repeaters in de buurt hoort. Meer streepjes betekent een sterker signaal.';
-
-  @override
-  String get snrIndicator_noneHeard =>
-      'Je radio heeft nog geen repeater rechtstreeks gehoord. Gebeurt dat, dan zie je hier het signaal en kun je erop tikken voor de lijst.';
-
-  @override
   String get contacts_showOnMap => 'Op kaart tonen';
 
   @override
@@ -10230,6 +10218,10 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get settingsSearch_wordsTextSize =>
       'lettergrootte, grotere tekst, grote letters, vergroten, zoom';
+
+  @override
+  String get settingsSearch_wordsStatusPill =>
+      'bovenbalk, pictogram, indicator, pil, SNR';
 
   @override
   String get settingsSearch_wordsLanguage =>
@@ -11328,4 +11320,81 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get backupRestore_telemetryHistory => 'Telemetriegeschiedenis';
+
+  @override
+  String get statusPanel_radio => 'Radio';
+
+  @override
+  String get statusPill_title => 'Statusindicator';
+
+  @override
+  String get statusPill_subtitle => 'Ontwerp, volgorde en wat je ziet';
+
+  @override
+  String get statusPill_label => 'Status van de radio';
+
+  @override
+  String get statusPill_design => 'Ontwerp';
+
+  @override
+  String get statusPill_simple => 'Eenvoudig';
+
+  @override
+  String get statusPill_graph => 'Grafiek';
+
+  @override
+  String get statusPill_classic => 'Klassiek';
+
+  @override
+  String get statusPill_circle => 'Cirkel';
+
+  @override
+  String get statusPill_twoCircles => 'Twee cirkels';
+
+  @override
+  String statusPill_options(String design) {
+    return 'Opties: $design';
+  }
+
+  @override
+  String get statusPill_sample =>
+      'Voorbeeldwaarden tot de radio eigen waarden stuurt';
+
+  @override
+  String get statusPill_repeaterId => 'Repeater-ID';
+
+  @override
+  String get statusPill_idLength => 'ID-lengte';
+
+  @override
+  String get statusPill_batteryPercentage => 'Batterijpercentage';
+
+  @override
+  String get statusPill_activity => 'Activiteit van de radio';
+
+  @override
+  String get statusPill_activitySubtitle => 'Knippert bij elk gehoord pakket';
+
+  @override
+  String statusPill_lastOne(String part) {
+    return 'Blijft aan zolang \'$part\' uit staat';
+  }
+
+  @override
+  String get statusPill_textLeft => 'Tekst links';
+
+  @override
+  String get statusPill_order => 'Volgorde';
+
+  @override
+  String get statusPill_batteryFirst => 'Batterij eerst';
+
+  @override
+  String get statusPill_signalFirst => 'Signaal eerst';
+
+  @override
+  String get statusPill_percentageOnTop => 'Percentage boven';
+
+  @override
+  String get statusPill_idOnTop => 'ID boven';
 }

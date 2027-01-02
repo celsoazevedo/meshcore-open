@@ -4,11 +4,11 @@ These statistics describe the radio connected to the app. They are separate from
 
 ## Open the screen
 
-Use Settings → Radio Stats, the activity dot in the app bar of the main tabs and chats, or Device Info (Noise Floor tile, Radio Stats row). Stats need companion firmware v1.11 or newer. v1.10 reports the same version code (8) but has no stats; on it the page says so after a few seconds. On older firmware the Settings row is disabled and its subtitle shows the requirement.
+Use Settings → Radio Stats, the status pill in the app bar of the main tabs, the activity dot in the app bar of chats, or Device Info (Noise Floor tile, Radio Stats row). Stats need companion firmware v1.11 or newer. v1.10 reports the same version code (8) but has no stats; on it the page says so after a few seconds. On older firmware the Settings row is disabled and its subtitle shows the requirement.
 
-In the Chats, Contacts, Channels and Map app bars the shortcut is the round dot that blinks with radio traffic. It is left out when the title has less than 220 dp. The notes at the top of the statistics page say what the blinking dot means.
+In chats the shortcut is the round dot that blinks with radio traffic; the [status pill](settings.md#status-pill) of the main tabs has the same dot. It blinks for 2 seconds when a packet is heard, and when the time the radio spent sending goes up. The app reads that every 30 seconds and the radio counts it in whole seconds, so a sent packet can show late or not at all. The pill's dot works on any firmware; the one in chats needs stats. The notes at the top of the statistics page say what the blinking dot means.
 
-The signal icon beside it shows how well the radio hears nearby repeaters. Tap it for the list, Repeaters Heard. Before any repeater has been heard directly, a tap explains what the icon means.
+The bars in the pill show how well the radio hears the best nearby repeater. Tap the pill for the radio, repeaters, packets and battery at a glance; each card opens its page.
 
 ## Sections
 
@@ -52,7 +52,7 @@ Where the list comes from (only a scan you start sends anything over LoRa):
 - When several contacts match an ID and your radio heard just one of them directly (its own advert with no path, or an answer to a nearby node scan: Scan for nearby nodes, Send Request or Discovered Contacts) in the last 2 hours, that one is named (not for an ID kept on its own line because several wider ones start with it). Otherwise the card names them, favourites first, then by name ("Hilltop or Ridge", or "Hilltop or 2 more" for three or more), the same way on every page.
 - Names come from repeater and room contacts on the radio and in Discovered Contacts. The list stays while offline and is cleared when another radio connects.
 
-The app bar signal icon of the main tabs shows the same repeaters, named the same way. It shows the best one, by the average SNR of its packets (the latest packet only breaks a tie), with that average, how many repeaters were heard, its ID and when it was last heard; as packets arrive it redraws at most every 5 seconds, and at once when a new repeater is heard. Its dialog lists them all in that order: tap one for its node sheet (the same pick-one sheet first when it names several contacts), or, for a repeater known only by its ID, a sheet with that ID, its last SNR and when it was last heard. The top 3 also rate saved paths in the routing sheet, by the repeater each path starts with.
+The [status pill](settings.md#status-pill) of the main tabs rates the best of the same repeaters, by the average SNR of its packets (the latest packet only breaks a tie). As packets arrive it redraws at most every 5 seconds, and at once when a new repeater is heard; Graph, and Classic with the signal, redraw every 3 seconds. The sheet it opens lists the best three. The top 3 also rate saved paths in the routing sheet, by the repeater each path starts with.
 
 Signal bars and SNR colours, here and on the other pages, follow the radio's spreading factor: packets sent at a higher one can be read at a lower SNR, so -9 dB is poor at SF8 and good at SF11.
 

@@ -11,7 +11,7 @@ class RadioStatsChartStyle {
   final TextStyle axis;
   final Color grid;
 
-  /// What the values on the left are, shown above them.
+  /// What the values on the left are, shown above them; empty for none.
   final String unit;
   final String start;
   final String middle;
@@ -54,6 +54,17 @@ class RadioStatsChartStyle {
   }
 }
 
+/// Taller at large text, so the bigger axis labels leave room for data.
+double radioStatsChartHeight(BuildContext context, double height) {
+  final scale = MediaQuery.textScalerOf(context).scale(1);
+  return height *
+      (scale >= 2
+          ? 1.5
+          : scale > 1
+          ? 1.15
+          : 1);
+}
+
 /// A chart in a [MeshCard]: one semantics label for the whole chart, then
 /// "Waiting for data" under it while [waiting], else the legend; [tail]
 /// (a link row) ends the card after a divider.
@@ -79,15 +90,6 @@ class RadioStatsChartCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    // Taller at large text, so the bigger axis labels leave room for data.
-    final scale = MediaQuery.textScalerOf(context).scale(1);
-    final chartHeight =
-        height *
-        (scale >= 2
-            ? 1.5
-            : scale > 1
-            ? 1.15
-            : 1);
     final chart = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -95,7 +97,7 @@ class RadioStatsChartCard extends StatelessWidget {
           label: semanticLabel,
           image: true,
           child: SizedBox(
-            height: chartHeight,
+            height: radioStatsChartHeight(context, height),
             child: CustomPaint(painter: painter),
           ),
         ),
@@ -213,7 +215,7 @@ Rect _paintFrame(
   unit.paint(canvas, Offset.zero);
   final plot = Rect.fromLTRB(
     labelWidth,
-    unit.height + 4 + fontSize / 2,
+    (style.unit.isEmpty ? 0 : unit.height + 4) + fontSize / 2,
     size.width - 2,
     size.height - end.height - 4,
   );

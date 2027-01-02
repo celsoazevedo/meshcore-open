@@ -1,9 +1,89 @@
+import 'dart:math' show min;
+
 import 'custom_theme.dart';
 import 'image_codec_support.dart';
 import 'send_attempt_plan.dart';
 import 'translation_support.dart';
 
 enum UnitSystem { metric, imperial }
+
+/// How the app bar shows the connected radio's signal, battery and activity.
+enum StatusPillStyle {
+  simple,
+  graph,
+  classic(StatusPillLayout()),
+
+  /// Always shows both the signal and the battery.
+  circle(StatusPillLayout(textLeft: true)),
+
+  /// Never shows the repeater ID.
+  twoCircles;
+
+  /// What the design shows until the user changes it.
+  final StatusPillLayout defaults;
+
+  const StatusPillStyle([
+    this.defaults = const StatusPillLayout(
+      hidden: {StatusPillItem.repeaterId, StatusPillItem.batteryNumber},
+    ),
+  ]);
+}
+
+enum StatusPillItem { signal, repeaterId, battery, batteryNumber, activity }
+
+/// The user's own choice of what the status pill shows, and where.
+class StatusPillLayout {
+  final bool batteryFirst;
+  final Set<StatusPillItem> hidden;
+
+  /// The repeater ID is cut to this many bytes.
+  final int idBytes;
+
+  /// The text beside the circle goes to its left. Circle only.
+  final bool textLeft;
+
+  const StatusPillLayout({
+    this.batteryFirst = true,
+    this.hidden = const {},
+    this.idBytes = 2,
+    this.textLeft = false,
+  });
+
+  bool shows(StatusPillItem item) => !hidden.contains(item);
+
+  String shortId(String id) => id.substring(0, min(id.length, idBytes * 2));
+
+  StatusPillLayout copyWith({
+    bool? batteryFirst,
+    Set<StatusPillItem>? hidden,
+    int? idBytes,
+    bool? textLeft,
+  }) => StatusPillLayout(
+    batteryFirst: batteryFirst ?? this.batteryFirst,
+    hidden: hidden ?? this.hidden,
+    idBytes: idBytes ?? this.idBytes,
+    textLeft: textLeft ?? this.textLeft,
+  );
+
+  StatusPillLayout withShown(StatusPillItem item, bool shown) =>
+      copyWith(hidden: shown ? ({...hidden}..remove(item)) : {...hidden, item});
+
+  Map<String, dynamic> toJson() => {
+    'battery_first': batteryFirst,
+    'hidden': [for (final item in hidden) item.name],
+    'id_bytes': idBytes,
+    'text_left': textLeft,
+  };
+
+  StatusPillLayout.fromJson(Map<dynamic, dynamic> json)
+    : batteryFirst = json['battery_first'] as bool? ?? true,
+      hidden = {
+        for (final name in json['hidden'] as List? ?? const [])
+          ?StatusPillItem.values.asNameMap()[name],
+      },
+      idBytes = (json['id_bytes'] as int? ?? 2).clamp(1, 3),
+      textLeft = json['text_left'] as bool? ?? false;
+}
 
 String normalizeIpfsGateway(String value) {
   var gateway = value.trim();
@@ -187,6 +267,11 @@ class AppSettings {
   final Map<String, String> batteryChemistryByRepeaterId;
   final Map<String, int> batteryFullMvByDeviceId;
   final UnitSystem unitSystem;
+  final StatusPillStyle statusPillStyle;
+
+  /// What the user changed, for each design. Read it with
+  /// [statusPillLayoutOf].
+  final Map<StatusPillStyle, StatusPillLayout> statusPillLayouts;
   final Map<String, ChannelNotificationMode> channelNotificationModes;
 
   /// Default for chess cards in a channel chat. A channel can override it.
@@ -347,6 +432,8 @@ class AppSettings {
     Map<String, String>? batteryChemistryByRepeaterId,
     Map<String, int>? batteryFullMvByDeviceId,
     this.unitSystem = UnitSystem.metric,
+    this.statusPillStyle = StatusPillStyle.simple,
+    this.statusPillLayouts = const {},
     Map<String, ChannelNotificationMode>? channelNotificationModes,
     this.showChannelGameNotices = true,
     Map<String, bool>? channelGameNoticeOverrides,
@@ -405,6 +492,9 @@ class AppSettings {
     return channelGameNoticeOverrides[storageId] ?? showChannelGameNotices;
   }
 
+  StatusPillLayout statusPillLayoutOf(StatusPillStyle style) =>
+      statusPillLayouts[style] ?? style.defaults;
+
   Map<String, dynamic> toJson() {
     return {
       'clear_path_on_max_retry': clearPathOnMaxRetry,
@@ -462,6 +552,11 @@ class AppSettings {
       'battery_chemistry_by_repeater_id': batteryChemistryByRepeaterId,
       'battery_full_mv_by_device_id': batteryFullMvByDeviceId,
       'unit_system': unitSystem.value,
+      'status_pill_style': statusPillStyle.name,
+      'status_pill_layouts': {
+        for (final MapEntry(:key, :value) in statusPillLayouts.entries)
+          key.name: value.toJson(),
+      },
       // Written for older builds that only read the muted set.
       'muted_channels': [
         for (final entry in channelNotificationModes.entries)
@@ -644,6 +739,16 @@ class AppSettings {
           ) ??
           {},
       unitSystem: parseUnitSystem(json['unit_system']),
+      statusPillStyle:
+          StatusPillStyle.values.asNameMap()[json['status_pill_style']] ??
+          StatusPillStyle.simple,
+      statusPillLayouts: {
+        for (final MapEntry(:key, :value)
+            in (json['status_pill_layouts'] as Map? ?? const {}).entries)
+          ?StatusPillStyle.values.asNameMap()[key]: StatusPillLayout.fromJson(
+            value as Map,
+          ),
+      },
       channelNotificationModes: parseChannelNotificationModes(json),
       showChannelGameNotices:
           json['show_channel_game_notices'] as bool? ?? true,
@@ -799,6 +904,8 @@ class AppSettings {
     Map<String, String>? batteryChemistryByRepeaterId,
     Map<String, int>? batteryFullMvByDeviceId,
     UnitSystem? unitSystem,
+    StatusPillStyle? statusPillStyle,
+    Map<StatusPillStyle, StatusPillLayout>? statusPillLayouts,
     Map<String, ChannelNotificationMode>? channelNotificationModes,
     bool? showChannelGameNotices,
     Map<String, bool>? channelGameNoticeOverrides,
@@ -915,6 +1022,8 @@ class AppSettings {
       batteryFullMvByDeviceId:
           batteryFullMvByDeviceId ?? this.batteryFullMvByDeviceId,
       unitSystem: unitSystem ?? this.unitSystem,
+      statusPillStyle: statusPillStyle ?? this.statusPillStyle,
+      statusPillLayouts: statusPillLayouts ?? this.statusPillLayouts,
       channelNotificationModes:
           channelNotificationModes ?? this.channelNotificationModes,
       showChannelGameNotices:

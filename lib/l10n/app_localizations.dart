@@ -10325,12 +10325,6 @@ abstract class AppLocalizations {
   /// **'Unknown repeater'**
   String get snrIndicator_unknownRepeater;
 
-  /// No description provided for @snrIndicator_unknownRepeaterHint.
-  ///
-  /// In en, this message translates to:
-  /// **'This repeater isn\'t in your contacts yet. Its name, location and options appear once your radio receives its advert.'**
-  String get snrIndicator_unknownRepeaterHint;
-
   /// No description provided for @contactsSettings_title.
   ///
   /// In en, this message translates to:
@@ -16730,18 +16724,6 @@ abstract class AppLocalizations {
   /// **'Logging in with your saved password…'**
   String get login_usingSavedPassword;
 
-  /// No description provided for @snrIndicator_about.
-  ///
-  /// In en, this message translates to:
-  /// **'This icon shows how well your radio hears nearby repeaters. More bars mean a stronger signal.'**
-  String get snrIndicator_about;
-
-  /// No description provided for @snrIndicator_noneHeard.
-  ///
-  /// In en, this message translates to:
-  /// **'Your radio has not heard a repeater directly yet. When it does, the signal shows here and you can tap it to see the list.'**
-  String get snrIndicator_noneHeard;
-
   /// No description provided for @contacts_showOnMap.
   ///
   /// In en, this message translates to:
@@ -16964,6 +16946,12 @@ abstract class AppLocalizations {
   /// **'font size, bigger text, larger letters, zoom'**
   String get settingsSearch_wordsTextSize;
 
+  /// Hidden search words for Settings search, comma-separated, never shown. Everyday words people might type for the setting Status Pill; add natural synonyms in your language rather than translating word for word.
+  ///
+  /// In en, this message translates to:
+  /// **'top bar, app bar, indicator, icon, SNR'**
+  String get settingsSearch_wordsStatusPill;
+
   /// Hidden search words for Settings search, comma-separated, never shown. Everyday words people might type for the setting Language; add natural synonyms in your language rather than translating word for word.
   ///
   /// In en, this message translates to:
@@ -17072,7 +17060,7 @@ abstract class AppLocalizations {
   /// **'Repeaters Heard'**
   String get repeatersHeard_title;
 
-  /// Info box on Repeaters Heard and in the signal icon popup; scan answers are replies to Scan for nearby nodes or Send Request
+  /// Info box on Repeaters Heard; scan answers are replies to Scan for nearby nodes or Send Request
   ///
   /// In en, this message translates to:
   /// **'Repeaters your radio heard in the last 30 minutes (adverts, flood packets and scan answers)'**
@@ -18337,6 +18325,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Telemetry History'**
   String get backupRestore_telemetryHistory;
+
+  /// Title of the part of the radio status sheet with the signal and noise of the connected LoRa radio (not broadcast radio)
+  ///
+  /// In en, this message translates to:
+  /// **'Radio'**
+  String get statusPanel_radio;
+
+  /// Name of the setting and page for the small rounded badge in the app bar that shows the radio's battery and signal
+  ///
+  /// In en, this message translates to:
+  /// **'Status Pill'**
+  String get statusPill_title;
+
+  /// No description provided for @statusPill_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Design, order and what it shows'**
+  String get statusPill_subtitle;
+
+  /// Screen reader name of the status pill in the app bar
+  ///
+  /// In en, this message translates to:
+  /// **'Radio status'**
+  String get statusPill_label;
+
+  /// Heading above the list of looks the status pill can have
+  ///
+  /// In en, this message translates to:
+  /// **'Design'**
+  String get statusPill_design;
+
+  /// Name of a status pill design: only the icons
+  ///
+  /// In en, this message translates to:
+  /// **'Simple'**
+  String get statusPill_simple;
+
+  /// Name of a status pill design: with a small chart of the packets heard
+  ///
+  /// In en, this message translates to:
+  /// **'Graph'**
+  String get statusPill_graph;
+
+  /// Name of a status pill design: close to what older versions of the app showed
+  ///
+  /// In en, this message translates to:
+  /// **'Classic'**
+  String get statusPill_classic;
+
+  /// Name of a status pill design: one circle
+  ///
+  /// In en, this message translates to:
+  /// **'Circle'**
+  String get statusPill_circle;
+
+  /// Name of a status pill design: two circles side by side
+  ///
+  /// In en, this message translates to:
+  /// **'Two Circles'**
+  String get statusPill_twoCircles;
+
+  /// Heading above the options of the chosen design, such as Simple Options
+  ///
+  /// In en, this message translates to:
+  /// **'{design} Options'**
+  String statusPill_options(String design);
+
+  /// Under the preview of the status pill while no radio is connected, or it has not reported its battery or heard a repeater
+  ///
+  /// In en, this message translates to:
+  /// **'Sample values until the radio reports its own'**
+  String get statusPill_sample;
+
+  /// Switch: show the ID of the repeater with the best signal
+  ///
+  /// In en, this message translates to:
+  /// **'Repeater ID'**
+  String get statusPill_repeaterId;
+
+  /// How many bytes of the repeater ID are shown
+  ///
+  /// In en, this message translates to:
+  /// **'ID Length'**
+  String get statusPill_idLength;
+
+  /// No description provided for @statusPill_batteryPercentage.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery Percentage'**
+  String get statusPill_batteryPercentage;
+
+  /// Switch: show a dot that blinks when the radio hears a packet
+  ///
+  /// In en, this message translates to:
+  /// **'Radio Activity'**
+  String get statusPill_activity;
+
+  /// No description provided for @statusPill_activitySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Blinks for each packet heard'**
+  String get statusPill_activitySubtitle;
+
+  /// Why a switch can't be turned off: the other part, Signal or Battery, is already off
+  ///
+  /// In en, this message translates to:
+  /// **'Stays on while {part} is off'**
+  String statusPill_lastOne(String part);
+
+  /// Switch: the text goes to the left of the circle
+  ///
+  /// In en, this message translates to:
+  /// **'Text on the Left'**
+  String get statusPill_textLeft;
+
+  /// Which part comes first
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get statusPill_order;
+
+  /// No description provided for @statusPill_batteryFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery First'**
+  String get statusPill_batteryFirst;
+
+  /// No description provided for @statusPill_signalFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Signal First'**
+  String get statusPill_signalFirst;
+
+  /// The battery percentage is the upper of two lines
+  ///
+  /// In en, this message translates to:
+  /// **'Percentage on Top'**
+  String get statusPill_percentageOnTop;
+
+  /// The repeater ID is the upper of two lines
+  ///
+  /// In en, this message translates to:
+  /// **'ID on Top'**
+  String get statusPill_idOnTop;
 }
 
 class _AppLocalizationsDelegate

@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:meshcore_open/models/radio_settings.dart';
 import 'package:meshcore_open/theme/mesh_theme.dart';
 import 'package:meshcore_open/widgets/mesh_ui.dart';
-import 'package:meshcore_open/widgets/snr_indicator.dart';
+import 'package:meshcore_open/widgets/signal_ui.dart';
 
 void main() {
   testWidgets('bars and colour follow the spreading factor', (tester) async {

@@ -486,6 +486,20 @@ List<SettingsSearchEntry> settingsSearchEntries(BuildContext context) {
       keywords: l10n.settingsSearch_wordsTextSize,
     ),
     appearance(
+      Icons.style_outlined,
+      l10n.statusPill_title,
+      description: l10n.statusPill_subtitle,
+      keywords:
+          '${l10n.settings_infoBattery}, ${l10n.deviceInfo_signal}, '
+          '${l10n.settingsSearch_wordsStatusPill}, '
+          '${l10n.statusPill_batteryPercentage}, '
+          '${l10n.statusPill_repeaterId}, ${l10n.statusPill_idLength}, '
+          '${l10n.statusPill_activity}, ${l10n.statusPill_order}, '
+          '${l10n.statusPill_simple}, ${l10n.statusPill_graph}, '
+          '${l10n.statusPill_classic}, ${l10n.statusPill_circle}, '
+          '${l10n.statusPill_twoCircles}',
+    ),
+    appearance(
       Icons.celebration_outlined,
       l10n.appSettings_holidayAnimations,
       description: l10n.appSettings_holidayAnimationsSubtitle,

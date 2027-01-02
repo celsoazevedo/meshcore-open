@@ -6186,10 +6186,6 @@ class AppLocalizationsPl extends AppLocalizations {
   String get snrIndicator_unknownRepeater => 'Nieznany przekaźnik';
 
   @override
-  String get snrIndicator_unknownRepeaterHint =>
-      'Tego przekaźnika nie ma jeszcze w Twoich kontaktach. Jego nazwa, lokalizacja i opcje pojawią się, gdy radio odbierze jego rozgłoszenie.';
-
-  @override
   String get contactsSettings_title => 'Ustawienia kontaktów';
 
   @override
@@ -10201,14 +10197,6 @@ class AppLocalizationsPl extends AppLocalizations {
   String get login_usingSavedPassword => 'Logowanie zapisanym hasłem…';
 
   @override
-  String get snrIndicator_about =>
-      'Ta ikona pokazuje, jak dobrze Twoje radio słyszy pobliskie przekaźniki. Więcej kresek to silniejszy sygnał.';
-
-  @override
-  String get snrIndicator_noneHeard =>
-      'Twoje radio nie usłyszało jeszcze bezpośrednio żadnego przekaźnika. Gdy to nastąpi, pojawi się tu sygnał i możesz go dotknąć, aby zobaczyć listę.';
-
-  @override
   String get contacts_showOnMap => 'Pokaż na mapie';
 
   @override
@@ -10340,6 +10328,10 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get settingsSearch_wordsTextSize =>
       'czcionka, większy tekst, duże litery, powiększenie, zoom';
+
+  @override
+  String get settingsSearch_wordsStatusPill =>
+      'górny pasek, ikona, wskaźnik, pigułka, SNR';
 
   @override
   String get settingsSearch_wordsLanguage =>
@@ -11470,4 +11462,82 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get backupRestore_telemetryHistory => 'Historia telemetrii';
+
+  @override
+  String get statusPanel_radio => 'Radio';
+
+  @override
+  String get statusPill_title => 'Wskaźnik stanu';
+
+  @override
+  String get statusPill_subtitle => 'Wygląd, kolejność i zawartość';
+
+  @override
+  String get statusPill_label => 'Stan radia';
+
+  @override
+  String get statusPill_design => 'Wygląd';
+
+  @override
+  String get statusPill_simple => 'Prosty';
+
+  @override
+  String get statusPill_graph => 'Wykres';
+
+  @override
+  String get statusPill_classic => 'Klasyczny';
+
+  @override
+  String get statusPill_circle => 'Koło';
+
+  @override
+  String get statusPill_twoCircles => 'Dwa koła';
+
+  @override
+  String statusPill_options(String design) {
+    return 'Opcje: $design';
+  }
+
+  @override
+  String get statusPill_sample =>
+      'Przykładowe wartości, dopóki radio nie poda własnych';
+
+  @override
+  String get statusPill_repeaterId => 'ID przekaźnika';
+
+  @override
+  String get statusPill_idLength => 'Długość ID';
+
+  @override
+  String get statusPill_batteryPercentage => 'Procent baterii';
+
+  @override
+  String get statusPill_activity => 'Aktywność radia';
+
+  @override
+  String get statusPill_activitySubtitle =>
+      'Miga przy każdym usłyszanym pakiecie';
+
+  @override
+  String statusPill_lastOne(String part) {
+    return 'Pozostaje włączone, gdy „$part” jest wyłączone';
+  }
+
+  @override
+  String get statusPill_textLeft => 'Tekst po lewej';
+
+  @override
+  String get statusPill_order => 'Kolejność';
+
+  @override
+  String get statusPill_batteryFirst => 'Najpierw bateria';
+
+  @override
+  String get statusPill_signalFirst => 'Najpierw sygnał';
+
+  @override
+  String get statusPill_percentageOnTop => 'Procent u góry';
+
+  @override
+  String get statusPill_idOnTop => 'ID u góry';
 }

@@ -13,6 +13,7 @@ import '../models/heard_repeaters.dart';
 import '../models/radio_stats_history.dart';
 import '../theme/mesh_theme.dart';
 import '../utils/compact_duration.dart';
+import '../utils/on_screen.dart';
 import '../widgets/adaptive_app_bar_title.dart';
 import '../widgets/mesh_nav_tile.dart';
 import '../widgets/mesh_ui.dart';
@@ -65,13 +66,7 @@ class _CompanionRadioStatsScreenState extends State<CompanionRadioStatsScreen> {
     // with the poll back to 30 s, while another page or the background
     // hides the page.
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      final state = WidgetsBinding.instance.lifecycleState;
-      final away =
-          state != null &&
-          state != AppLifecycleState.resumed &&
-          state != AppLifecycleState.inactive;
-      // TickerMode is off under another page, not under a dialog.
-      final shown = !away && TickerMode.valuesOf(context).enabled;
+      final shown = isOnScreen(context);
       _setFast(shown);
       if (!shown) return;
       if (!_connector.isConnected) {
@@ -218,7 +213,6 @@ class _CompanionRadioStatsScreenState extends State<CompanionRadioStatsScreen> {
 /// The end of [window] the charts show: 6, 10 or 20 minutes while the
 /// history is shorter, so a new connection isn't one bar at the right
 /// edge, then all 30. Only empty slots before the first data are left out.
-@visibleForTesting
 List<RadioStatsSlot?> radioStatsChartWindow(List<RadioStatsSlot?> window) {
   final first = window.indexWhere((s) => s != null);
   final covered = first < 0 ? 0 : window.length - first;
@@ -254,7 +248,6 @@ Duration radioStatsSignalSpan(RadioStatsHistory history, DateTime now) {
 /// The window's slots by minute since the epoch, one list per minute for
 /// the window's minutes up to [now] (the current one may have only its first
 /// half yet); null with no data.
-@visibleForTesting
 List<List<RadioStatsSlot>?> radioStatsMinutes(
   List<RadioStatsSlot?> window,
   DateTime now,

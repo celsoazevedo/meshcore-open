@@ -72,6 +72,20 @@ void main() {
     }
   });
 
+  testWidgets('two lines of large text stay inside the border', (tester) async {
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(textScaler: TextScaler.linear(2.5)),
+        child: _segments(240, ['A B', 'C']),
+      ),
+    );
+    final label = tester.getSize(find.byType(MeshSegmentLabel).first);
+    final button = tester.getSize(find.byType(SegmentedButton<int>));
+    expect(label.height, greaterThan(40));
+    // The border is 4 px inside the button.
+    expect(button.height - label.height, greaterThanOrEqualTo(8));
+  });
+
   testWidgets('a colour-only style change reaches the painted text', (
     tester,
   ) async {

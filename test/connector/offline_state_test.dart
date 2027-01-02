@@ -11,6 +11,7 @@ import 'package:meshcore_open/models/message.dart';
 import 'package:meshcore_open/review_mode/review_radio.dart';
 import 'package:meshcore_open/storage/channel_message_store.dart';
 import 'package:meshcore_open/storage/channel_store.dart';
+import 'package:meshcore_open/storage/contact_discovery_store.dart';
 import 'package:meshcore_open/storage/contact_store.dart';
 import 'package:meshcore_open/storage/last_radio_store.dart';
 import 'package:meshcore_open/storage/message_store.dart';
@@ -153,6 +154,28 @@ void main() {
           .getChannelMessages(connector.channels.single)
           .map((m) => m.text),
       ['camp is up'],
+    );
+  });
+
+  test('a saved contact that was also discovered is listed once', () async {
+    Contact heard(Uint8List key, String name) => Contact(
+      publicKey: key,
+      name: name,
+      type: advTypeChat,
+      pathLength: 0,
+      path: Uint8List(0),
+      lastSeen: DateTime.fromMillisecondsSinceEpoch(1700000000000),
+    );
+    await (ContactDiscoveryStore()..setPublicKeyHex = _radioHex).saveContacts([
+      heard(_aliceKey, 'Alice'),
+      heard(Uint8List.fromList(List.filled(32, 0x77)), 'Carol'),
+    ]);
+    final connector = _newConnector();
+    await connector.restoreLastRadio();
+
+    expect(
+      connector.allContacts.map((c) => c.name).where((name) => name != 'Me'),
+      ['Alice', 'Carol'],
     );
   });
 

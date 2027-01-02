@@ -8,7 +8,6 @@ class HeardRepeater {
     required this.keyHex,
     required this.packets,
     required this.averageSnr,
-    required this.lastSnr,
     required this.lastHeard,
     this.shared = false,
   });
@@ -24,7 +23,6 @@ class HeardRepeater {
 
   final int packets;
   final double averageSnr;
-  final double lastSnr;
   final DateTime lastHeard;
 
   /// Kept on its own because several listed entries start with [idHex].
@@ -134,14 +132,14 @@ class _Group {
   final List<({DateTime at, double snr})> packets = [];
 
   HeardRepeater toRepeater(int keyIdLength) {
-    final last = packets.reduce((a, b) => b.at.isAfter(a.at) ? b : a);
     return HeardRepeater(
       idHex: pathId ?? keyHex!.substring(0, keyIdLength),
       keyHex: keyHex,
       packets: packets.length,
       averageSnr: packets.fold(0.0, (sum, p) => sum + p.snr) / packets.length,
-      lastSnr: last.snr,
-      lastHeard: last.at,
+      lastHeard: packets
+          .map((p) => p.at)
+          .reduce((a, b) => b.isAfter(a) ? b : a),
       shared: shared,
     );
   }

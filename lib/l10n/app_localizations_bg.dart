@@ -6138,10 +6138,6 @@ class AppLocalizationsBg extends AppLocalizations {
   String get snrIndicator_unknownRepeater => 'Неизвестен повторител';
 
   @override
-  String get snrIndicator_unknownRepeaterHint =>
-      'Този повторител още не е във вашите контакти. Името, местоположението и опциите му се появяват, когато радиото ви получи неговия advert.';
-
-  @override
   String get contactsSettings_title => 'Настройки на контактите';
 
   @override
@@ -10134,14 +10130,6 @@ class AppLocalizationsBg extends AppLocalizations {
   String get login_usingSavedPassword => 'Вход със запазената парола…';
 
   @override
-  String get snrIndicator_about =>
-      'Тази икона показва колко добре радиото ви чува близките повторители. Повече чертички означават по-силен сигнал.';
-
-  @override
-  String get snrIndicator_noneHeard =>
-      'Радиото ви още не е чуло директно повторител. Когато чуе, сигналът се показва тук и можете да го натиснете, за да видите списъка.';
-
-  @override
   String get contacts_showOnMap => 'Покажи на картата';
 
   @override
@@ -10273,6 +10261,10 @@ class AppLocalizationsBg extends AppLocalizations {
   @override
   String get settingsSearch_wordsTextSize =>
       'шрифт, по-голям текст, едри букви, увеличаване, мащаб';
+
+  @override
+  String get settingsSearch_wordsStatusPill =>
+      'горна лента, икона, индикатор, хапче, SNR';
 
   @override
   String get settingsSearch_wordsLanguage =>
@@ -11367,4 +11359,81 @@ class AppLocalizationsBg extends AppLocalizations {
 
   @override
   String get backupRestore_telemetryHistory => 'История на телеметрията';
+
+  @override
+  String get statusPanel_radio => 'Радио';
+
+  @override
+  String get statusPill_title => 'Индикатор за състояние';
+
+  @override
+  String get statusPill_subtitle => 'Дизайн, подредба и какво показва';
+
+  @override
+  String get statusPill_label => 'Състояние на радиото';
+
+  @override
+  String get statusPill_design => 'Дизайн';
+
+  @override
+  String get statusPill_simple => 'Прост';
+
+  @override
+  String get statusPill_graph => 'Графика';
+
+  @override
+  String get statusPill_classic => 'Класически';
+
+  @override
+  String get statusPill_circle => 'Кръг';
+
+  @override
+  String get statusPill_twoCircles => 'Два кръга';
+
+  @override
+  String statusPill_options(String design) {
+    return 'Опции: $design';
+  }
+
+  @override
+  String get statusPill_sample =>
+      'Примерни стойности, докато радиото не подаде своите';
+
+  @override
+  String get statusPill_repeaterId => 'ID на повторителя';
+
+  @override
+  String get statusPill_idLength => 'Дължина на ID';
+
+  @override
+  String get statusPill_batteryPercentage => 'Процент на батерията';
+
+  @override
+  String get statusPill_activity => 'Активност на радиото';
+
+  @override
+  String get statusPill_activitySubtitle => 'Мига при всеки чут пакет';
+
+  @override
+  String statusPill_lastOne(String part) {
+    return 'Остава включено, докато „$part“ е изключено';
+  }
+
+  @override
+  String get statusPill_textLeft => 'Текст отляво';
+
+  @override
+  String get statusPill_order => 'Подредба';
+
+  @override
+  String get statusPill_batteryFirst => 'Първо батерията';
+
+  @override
+  String get statusPill_signalFirst => 'Първо сигналът';
+
+  @override
+  String get statusPill_percentageOnTop => 'Процентът отгоре';
+
+  @override
+  String get statusPill_idOnTop => 'ID отгоре';
 }

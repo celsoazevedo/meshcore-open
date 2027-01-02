@@ -23,6 +23,7 @@ import 'package:meshcore_open/games/hash_chain.dart';
 import 'package:meshcore_open/l10n/app_localizations.dart';
 import 'package:meshcore_open/l10n/app_localizations_en.dart';
 import 'package:meshcore_open/models/channel.dart';
+import 'package:meshcore_open/models/app_settings.dart';
 import 'package:meshcore_open/models/channel_message.dart';
 import 'package:meshcore_open/models/contact.dart';
 import 'package:meshcore_open/models/message_filter.dart';
@@ -74,6 +75,7 @@ import 'package:meshcore_open/screens/settings_screen.dart';
 import 'package:meshcore_open/screens/share_channel_screen.dart';
 import 'package:meshcore_open/screens/share_contact_screen.dart';
 import 'package:meshcore_open/screens/tcp_screen.dart';
+import 'package:meshcore_open/screens/status_pill_settings_screen.dart';
 import 'package:meshcore_open/screens/telemetry_screen.dart';
 import 'package:meshcore_open/screens/telemetry_history_screen.dart';
 import 'package:meshcore_open/services/telemetry_session.dart';
@@ -119,6 +121,8 @@ Future<_Env> _connect(WidgetTester tester) async {
   final connector = MeshCoreConnector();
   final retry = MessageRetryService();
   final settings = AppSettingsService();
+  // The widest pill.
+  await settings.setStatusPillStyle(StatusPillStyle.classic);
   final translation = TranslationService(settings);
   final filter = MessageFilterService(
     trainer: MessageFilterService.trainInline,
@@ -212,9 +216,9 @@ void _seedRadioStats(MeshCoreConnector c) {
   }
 }
 
-/// Twelve repeaters heard just now, one of them a named contact, so the app
-/// bar signal icon shows its widest text. Packets age, so each test adds
-/// them again.
+/// Twelve repeaters heard just now, one of them a named contact, so the
+/// Classic pill shows its widest text. Packets age, so each test adds them
+/// again.
 void _seedHeardRepeaters(MeshCoreConnector c) {
   final named = _contactOfType(c, advTypeRepeater).publicKeyHex;
   final ids = [
@@ -564,6 +568,7 @@ final Map<String, _ScreenBuilder> _screens = {
   ),
   'ShareChannel': (c) => ShareChannelScreen(channel: c.channels.first),
   'AppSettings': (_) => const AppSettingsScreen(),
+  'StatusPillSettings': (_) => const StatusPillSettingsScreen(),
   'NodeName': (_) => const NodeNameScreen(),
   'RadioSettings': (c) => RadioSettingsScreen(connector: c),
   'LocationSettings': (_) => const LocationSettingsScreen(),

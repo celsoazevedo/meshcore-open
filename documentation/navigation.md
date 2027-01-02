@@ -112,8 +112,11 @@ Settings (push from any main screen)
   │     ├─ [Privacy Settings row] → push → PrivacySettingsScreen
   │     └─ [View as Text] → push → device info text page
   └─ [App Settings] → push → AppSettingsScreen
+        ├─ [Status Pill] → push → StatusPillSettingsScreen
         └─ [Offline Map Cache] → push → MapCacheScreen
 ```
+
+The [status pill](settings.md#status-pill) in the app bar of the main tabs, ChannelsScreen, ManualPathTraceScreen and LineOfSightMapScreen, shown while connected, opens a sheet whose cards push CompanionRadioStatsScreen, RepeatersHeardScreen, PacketsHeardScreen and TelemetryScreen.
 
 A connection made from any tab or from review mode replaces the whole stack with ChatsScreen (`navigateToMainAfterConnect`). Leaving the Bluetooth tab cancels a Bluetooth connection in progress, leaving the USB tab a USB one, and leaving the TCP tab only a connection started from it (the tabs are locked while connecting); a pending automatic reconnect is left alone.
 

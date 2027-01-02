@@ -37,3 +37,21 @@ SignalUi signalUiForStrengthTier(int tier) {
       );
   }
 }
+
+class SNRUi {
+  final IconData icon;
+  final Color color;
+  final String text;
+  const SNRUi(this.icon, this.color, this.text);
+}
+
+SNRUi snrUiFromSNR(double? snr, int? spreadingFactor) {
+  final tier = MeshTheme.snrTier(snr, spreadingFactor);
+  if (snr == null || tier == null) {
+    return const SNRUi(Icons.signal_cellular_off, Colors.grey, '—');
+  }
+
+  final signalUi = signalUiForStrengthTier(tier);
+
+  return SNRUi(signalUi.icon, signalUi.color, '${snr.toStringAsFixed(1)} dB');
+}

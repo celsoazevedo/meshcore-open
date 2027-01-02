@@ -24,7 +24,7 @@ import 'package:meshcore_open/widgets/mesh_ui.dart';
 import 'package:meshcore_open/widgets/path_map_scaffold.dart';
 import 'package:meshcore_open/widgets/path_map_ui.dart';
 import 'package:meshcore_open/widgets/right_click_menu_area.dart';
-import 'package:meshcore_open/widgets/snr_indicator.dart';
+import 'package:meshcore_open/widgets/signal_ui.dart';
 import 'package:meshcore_open/widgets/set_my_location_dialog.dart';
 import 'package:provider/provider.dart';
 

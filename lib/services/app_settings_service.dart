@@ -551,6 +551,22 @@ class AppSettingsService extends ChangeNotifier {
     await updateSettings(_settings.copyWith(unitSystem: value));
   }
 
+  Future<void> setStatusPillStyle(StatusPillStyle value) async {
+    await updateSettings(_settings.copyWith(statusPillStyle: value));
+  }
+
+  /// Changes the design in use; the others keep their own layout.
+  Future<void> setStatusPillLayout(StatusPillLayout value) async {
+    await updateSettings(
+      _settings.copyWith(
+        statusPillLayouts: {
+          ..._settings.statusPillLayouts,
+          _settings.statusPillStyle: value,
+        },
+      ),
+    );
+  }
+
   ChannelNotificationMode getChannelNotificationMode(String channelName) {
     return _settings.channelNotificationModes[channelName] ??
         ChannelNotificationMode.all;

@@ -1105,7 +1105,9 @@ class _RenderSegmentLabel extends RenderBox {
   double _intrinsicHeight(double width) {
     final painter = TextPainter(textAlign: TextAlign.center);
     _fit(painter, width);
-    final height = painter.height;
+    // SegmentedButton cuts off 4 px at the top and bottom, the part of its
+    // tap target outside the border.
+    final height = painter.height + 8;
     painter.dispose();
     return height;
   }

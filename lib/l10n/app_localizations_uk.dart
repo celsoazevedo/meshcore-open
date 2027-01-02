@@ -6167,10 +6167,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get snrIndicator_unknownRepeater => 'Невідомий ретранслятор';
 
   @override
-  String get snrIndicator_unknownRepeaterHint =>
-      'Цього ретранслятора ще немає у ваших контактах. Його назва, розташування й параметри з\'являться, коли ваше радіо отримає його advert.';
-
-  @override
   String get contactsSettings_title => 'Налаштування контактів';
 
   @override
@@ -10194,14 +10190,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get login_usingSavedPassword => 'Вхід зі збереженим паролем…';
 
   @override
-  String get snrIndicator_about =>
-      'Цей значок показує, наскільки добре ваше радіо чує ближні ретранслятори. Більше смужок означає сильніший сигнал.';
-
-  @override
-  String get snrIndicator_noneHeard =>
-      'Ваше радіо ще не чуло жодного ретранслятора напряму. Коли почує, тут з’явиться сигнал, і після натискання відкриється список.';
-
-  @override
   String get contacts_showOnMap => 'Показати на карті';
 
   @override
@@ -10333,6 +10321,10 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get settingsSearch_wordsTextSize =>
       'шрифт, більший текст, великі літери, збільшити, масштаб';
+
+  @override
+  String get settingsSearch_wordsStatusPill =>
+      'верхня панель, значок, індикатор, сигнал, SNR';
 
   @override
   String get settingsSearch_wordsLanguage =>
@@ -11457,4 +11449,81 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get backupRestore_telemetryHistory => 'Історія телеметрії';
+
+  @override
+  String get statusPanel_radio => 'Радіо';
+
+  @override
+  String get statusPill_title => 'Індикатор стану';
+
+  @override
+  String get statusPill_subtitle => 'Вигляд, порядок і вміст';
+
+  @override
+  String get statusPill_label => 'Стан радіо';
+
+  @override
+  String get statusPill_design => 'Вигляд';
+
+  @override
+  String get statusPill_simple => 'Простий';
+
+  @override
+  String get statusPill_graph => 'Графік';
+
+  @override
+  String get statusPill_classic => 'Класичний';
+
+  @override
+  String get statusPill_circle => 'Коло';
+
+  @override
+  String get statusPill_twoCircles => 'Два кола';
+
+  @override
+  String statusPill_options(String design) {
+    return 'Параметри: $design';
+  }
+
+  @override
+  String get statusPill_sample =>
+      'Приклади значень, доки радіо не передасть свої';
+
+  @override
+  String get statusPill_repeaterId => 'ID ретранслятора';
+
+  @override
+  String get statusPill_idLength => 'Довжина ID';
+
+  @override
+  String get statusPill_batteryPercentage => 'Відсоток заряду';
+
+  @override
+  String get statusPill_activity => 'Активність радіо';
+
+  @override
+  String get statusPill_activitySubtitle => 'Блимає з кожним почутим пакетом';
+
+  @override
+  String statusPill_lastOne(String part) {
+    return 'Залишається ввімкненим, доки «$part» вимкнено';
+  }
+
+  @override
+  String get statusPill_textLeft => 'Текст ліворуч';
+
+  @override
+  String get statusPill_order => 'Порядок';
+
+  @override
+  String get statusPill_batteryFirst => 'Спочатку батарея';
+
+  @override
+  String get statusPill_signalFirst => 'Спочатку сигнал';
+
+  @override
+  String get statusPill_percentageOnTop => 'Відсоток угорі';
+
+  @override
+  String get statusPill_idOnTop => 'ID угорі';
 }

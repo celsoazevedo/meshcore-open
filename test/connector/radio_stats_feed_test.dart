@@ -196,6 +196,30 @@ void main() {
     expect(log.rawLogRxEntries.last.noiseFloorDbm, -105);
   });
 
+  test('the activity dot follows heard packets and sent airtime', () async {
+    final fresh = MeshCoreConnector();
+    addTearDown(fresh.dispose);
+    void stats(int txSecs, int rxSecs) => fresh.handleFrameForTest(
+      Uint8List.fromList([
+        respCodeStats, statsTypeRadio, 0x97, 0xFF, 0xB2, 28, //
+        txSecs, 0, 0, 0, rxSecs, 0, 0, 0,
+      ]),
+    );
+    final activity = fresh.radioActivity;
+    // What the radio did before this connection.
+    stats(10, 20);
+    expect(activity.value, 0);
+    // Received airtime was already shown packet by packet.
+    stats(10, 25);
+    expect(activity.value, 0);
+    fresh.handleFrameForTest(
+      _logRx(snrX4: 34, rssi: -97, header: 0x15, path: []),
+    );
+    expect(activity.value, 1);
+    stats(11, 25);
+    expect(activity.value, 2);
+  });
+
   test('a flood packet\'s last hop is heard with its SNR', () {
     final before = _heard(connector, 'C4')?.packets ?? 0;
     connector.handleFrameForTest(
@@ -208,7 +232,6 @@ void main() {
     );
     final c4 = _heard(connector, 'C4')!;
     expect(c4.packets, before + 1);
-    expect(c4.lastSnr, 8.5);
     expect(_heard(connector, '5E'), isNull);
     final repeater = connector.directRepeaters.singleWhere(
       (r) => r.pubkeyPrefixHex == 'C4',
@@ -234,7 +257,7 @@ void main() {
     expect(await noticesAfter(frame), 0);
   });
 
-  test('an ID shared by wider ones is marked for the signal icon', () {
+  test('an ID shared by wider ones is marked for the status pill', () {
     for (final (width, path) in [
       (2, [0x9A, 0x7F]),
       (2, [0x9A, 0xC0]),
@@ -286,7 +309,7 @@ void main() {
     await _waitFor(() => _heard(connector, key) != null);
     final heard = _heard(connector, key)!;
     expect(heard.packets, 1);
-    expect(heard.lastSnr, 6.5);
+    expect(heard.averageSnr, 6.5);
     expect(
       connector.directRepeaters
           .singleWhere((r) => r.contactKeyHex == key.toLowerCase())

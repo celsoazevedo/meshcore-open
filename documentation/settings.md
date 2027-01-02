@@ -140,9 +140,22 @@ A dedicated sub-screen for app-level preferences (nothing here is sent to the de
 - **Theme**: System / Light / Dark, the brightness of the standard MeshCore theme. While a custom, preset, or holiday theme is active, no option is selected; tapping one returns to the standard theme
 - **Color theme**: Opens the Themes screen: the standard MeshCore theme, built-in presets, holiday themes, and your own themes (create, edit, share codes, `.jsonl` import/export). See [Themes](themes.md)
 - **Chat text size**: slider from 80% to 180% with a sample message that changes as you drag. It is the same setting as pinching with two fingers in a chat. **Reset to default size** returns to 100%
+- **Status Pill**: how the app bar of the main tabs shows the battery and signal of the connected radio. See [Status Pill](#status-pill)
 - **Automatic holiday themes** (on by default, toggled on the Themes screen as **Switch automatically**): Shows the Halloween, Thanksgiving, Christmas, or New Year's theme from 17 days before each holiday through the day itself, then restores your own theme. Picking any theme or Light/Dark keeps your choice for the rest of that holiday; turn the toggle off to stop it entirely. See [Automatic holiday themes](themes.md#automatic-holiday-themes)
 - **Holiday message animations** (on by default): Plays a short animation when a holiday greeting arrives in or is sent from an open chat. See [Holiday message animations](themes.md#holiday-message-animations)
 - **Language**: System default or one of 19 languages, each listed by its own name whatever language the app is in (English, French, Spanish, German, Polish, Slovenian, Portuguese, Italian, Chinese, Swedish, Dutch, Slovak, Czech, Bulgarian, Russian, Ukrainian, Hungarian, Japanese, Korean). System default uses the first of the system's preferred languages the app supports, or English when it supports none (on iOS and macOS, a device region set to Portugal picks Portuguese (Portugal) instead)
+
+#### Status Pill
+The pill at the top of the page shows the connected radio's own values, or sample values for what it has not reported yet.
+
+- **Design**: Simple (the default), Graph, Classic, Circle or Two Circles. Each design keeps its own options
+- **Signal** and **Battery**: one of the two always stays on. Circle always shows both, and its edge is the battery level
+- **Repeater ID** and **ID Length**: the ID of the repeater with the best signal, cut to 1, 2 (default) or 3 bytes. Two Circles has no room for it
+- **Battery Percentage**: the number beside the battery; in Two Circles it replaces the battery
+- **Radio Activity**: a dot that blinks for 2 seconds when a packet is heard; in Two Circles the edge of the signal circle lights up. Packets the radio sends can show late or not at all (see [Radio Statistics](radio-statistics.md))
+- **Text on the Left** (Circle only) and **Order**: where the parts go
+
+Graph also draws the packets heard in the last minute. Classic adds the SNR, when the repeater was last heard and how many more there are; in a narrow app bar it leaves out the last two first. A bar too narrow for both parts shows the battery only.
 
 ### Notifications
 - **Master enable/disable**: Requests OS permission when enabling. On web it asks the browser; when the browser has blocked the site, the row says to allow notifications in the browser settings instead. A browser without the Notification API or service workers does not show this section. See [Notifications on web](notifications.md#web)

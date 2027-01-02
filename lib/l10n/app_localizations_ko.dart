@@ -5845,10 +5845,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get snrIndicator_unknownRepeater => '알 수 없는 리피터';
 
   @override
-  String get snrIndicator_unknownRepeaterHint =>
-      '이 리피터는 아직 연락처에 없습니다. 라디오가 어드버트를 수신하면 이름, 위치, 옵션이 표시됩니다.';
-
-  @override
   String get contactsSettings_title => '연락처 설정';
 
   @override
@@ -9695,14 +9691,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get login_usingSavedPassword => '저장한 비밀번호로 로그인하는 중…';
 
   @override
-  String get snrIndicator_about =>
-      '이 아이콘은 라디오가 근처 리피터를 얼마나 잘 수신하는지 보여줍니다. 막대가 많을수록 신호가 강합니다.';
-
-  @override
-  String get snrIndicator_noneHeard =>
-      '라디오가 아직 리피터를 직접 수신하지 못했습니다. 수신하면 여기에 신호가 표시되고, 눌러서 목록을 볼 수 있습니다.';
-
-  @override
   String get contacts_showOnMap => '지도에서 보기';
 
   @override
@@ -9820,6 +9808,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsSearch_wordsTextSize => '글꼴 크기, 큰 글씨, 글씨 키우기, 확대, 줌';
+
+  @override
+  String get settingsSearch_wordsStatusPill => '상단 바, 아이콘, 표시기, 신호, SNR';
 
   @override
   String get settingsSearch_wordsLanguage => '언어 변경, 한국어, 영어, 말';
@@ -10883,4 +10874,80 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get backupRestore_telemetryHistory => '텔레메트리 기록';
+
+  @override
+  String get statusPanel_radio => '무선';
+
+  @override
+  String get statusPill_title => '상태 표시';
+
+  @override
+  String get statusPill_subtitle => '디자인, 순서, 표시 내용';
+
+  @override
+  String get statusPill_label => '무전기 상태';
+
+  @override
+  String get statusPill_design => '디자인';
+
+  @override
+  String get statusPill_simple => '심플';
+
+  @override
+  String get statusPill_graph => '그래프';
+
+  @override
+  String get statusPill_classic => '클래식';
+
+  @override
+  String get statusPill_circle => '원';
+
+  @override
+  String get statusPill_twoCircles => '원 두 개';
+
+  @override
+  String statusPill_options(String design) {
+    return '$design 옵션';
+  }
+
+  @override
+  String get statusPill_sample => '무전기가 값을 보낼 때까지 표시되는 예시 값';
+
+  @override
+  String get statusPill_repeaterId => '리피터 ID';
+
+  @override
+  String get statusPill_idLength => 'ID 길이';
+
+  @override
+  String get statusPill_batteryPercentage => '배터리 퍼센트';
+
+  @override
+  String get statusPill_activity => '무선 활동';
+
+  @override
+  String get statusPill_activitySubtitle => '패킷을 들을 때마다 깜박임';
+
+  @override
+  String statusPill_lastOne(String part) {
+    return '\'$part\' 항목이 꺼져 있으면 끌 수 없음';
+  }
+
+  @override
+  String get statusPill_textLeft => '텍스트를 왼쪽에';
+
+  @override
+  String get statusPill_order => '순서';
+
+  @override
+  String get statusPill_batteryFirst => '배터리 먼저';
+
+  @override
+  String get statusPill_signalFirst => '신호 먼저';
+
+  @override
+  String get statusPill_percentageOnTop => '퍼센트를 위에';
+
+  @override
+  String get statusPill_idOnTop => 'ID를 위에';
 }

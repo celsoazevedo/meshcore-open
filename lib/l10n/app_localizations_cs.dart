@@ -6117,10 +6117,6 @@ class AppLocalizationsCs extends AppLocalizations {
   String get snrIndicator_unknownRepeater => 'Neznámý opakovač';
 
   @override
-  String get snrIndicator_unknownRepeaterHint =>
-      'Tento opakovač zatím není ve vašich kontaktech. Jeho název, poloha a možnosti se zobrazí, až vaše rádio přijme jeho advert.';
-
-  @override
   String get contactsSettings_title => 'Nastavení kontaktů';
 
   @override
@@ -10120,14 +10116,6 @@ class AppLocalizationsCs extends AppLocalizations {
   String get login_usingSavedPassword => 'Přihlašování s uloženým heslem…';
 
   @override
-  String get snrIndicator_about =>
-      'Tato ikona ukazuje, jak dobře vaše rádio slyší blízké opakovače. Více čárek znamená silnější signál.';
-
-  @override
-  String get snrIndicator_noneHeard =>
-      'Vaše rádio zatím žádný opakovač přímo neslyšelo. Až ho uslyší, signál se zobrazí tady a klepnutím uvidíte seznam.';
-
-  @override
   String get contacts_showOnMap => 'Zobrazit na mapě';
 
   @override
@@ -10259,6 +10247,10 @@ class AppLocalizationsCs extends AppLocalizations {
   @override
   String get settingsSearch_wordsTextSize =>
       'velikost písma, větší text, větší písmena, zvětšit, lupa';
+
+  @override
+  String get settingsSearch_wordsStatusPill =>
+      'horní lišta, ikona, indikátor, stav, SNR';
 
   @override
   String get settingsSearch_wordsLanguage =>
@@ -11392,4 +11384,82 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get backupRestore_telemetryHistory => 'Historie telemetrie';
+
+  @override
+  String get statusPanel_radio => 'Rádio';
+
+  @override
+  String get statusPill_title => 'Ukazatel stavu';
+
+  @override
+  String get statusPill_subtitle => 'Vzhled, pořadí a co zobrazuje';
+
+  @override
+  String get statusPill_label => 'Stav rádia';
+
+  @override
+  String get statusPill_design => 'Vzhled';
+
+  @override
+  String get statusPill_simple => 'Jednoduchý';
+
+  @override
+  String get statusPill_graph => 'Graf';
+
+  @override
+  String get statusPill_classic => 'Klasický';
+
+  @override
+  String get statusPill_circle => 'Kruh';
+
+  @override
+  String get statusPill_twoCircles => 'Dva kruhy';
+
+  @override
+  String statusPill_options(String design) {
+    return 'Možnosti: $design';
+  }
+
+  @override
+  String get statusPill_sample =>
+      'Ukázkové hodnoty, dokud rádio nepošle vlastní';
+
+  @override
+  String get statusPill_repeaterId => 'ID opakovače';
+
+  @override
+  String get statusPill_idLength => 'Délka ID';
+
+  @override
+  String get statusPill_batteryPercentage => 'Procenta baterie';
+
+  @override
+  String get statusPill_activity => 'Aktivita rádia';
+
+  @override
+  String get statusPill_activitySubtitle =>
+      'Blikne při každém zachyceném paketu';
+
+  @override
+  String statusPill_lastOne(String part) {
+    return 'Zůstává zapnuto, dokud je „$part“ vypnuto';
+  }
+
+  @override
+  String get statusPill_textLeft => 'Text vlevo';
+
+  @override
+  String get statusPill_order => 'Pořadí';
+
+  @override
+  String get statusPill_batteryFirst => 'Nejdřív baterie';
+
+  @override
+  String get statusPill_signalFirst => 'Nejdřív signál';
+
+  @override
+  String get statusPill_percentageOnTop => 'Procenta nahoře';
+
+  @override
+  String get statusPill_idOnTop => 'ID nahoře';
 }

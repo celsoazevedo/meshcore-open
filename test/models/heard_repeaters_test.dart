@@ -31,7 +31,6 @@ void main() {
     final a3 = list.first;
     expect(a3.packets, 3);
     expect(a3.averageSnr, 3);
-    expect(a3.lastSnr, -2);
     expect(a3.lastHeard, t0.subtract(const Duration(seconds: 10)));
     expect(a3.keyHex, isNull);
   });
@@ -44,7 +43,6 @@ void main() {
     ]).repeaters(now: t0);
     expect(list.map((r) => (r.idHex, r.packets)), [('A37F', 2), ('5E', 1)]);
     expect(list.first.averageSnr, 2);
-    expect(list.first.lastSnr, 3);
   });
 
   test('a full key from an advert merges every width of its ID', () {
@@ -59,7 +57,6 @@ void main() {
     // Shown by the widest path hash, not the whole key.
     expect(r.idHex, 'A37F');
     expect(r.packets, 3);
-    expect(r.lastSnr, 6);
   });
 
   test('a key heard alone is shown as wide as the widest path hash', () {

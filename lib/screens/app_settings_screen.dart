@@ -28,6 +28,7 @@ import '../widgets/sync_progress_overlay.dart';
 import '../widgets/translation_settings_section.dart';
 import '../helpers/snack_bar_builder.dart';
 import 'map_cache_screen.dart';
+import 'status_pill_settings_screen.dart';
 import 'themes_screen.dart';
 
 class AppSettingsScreen extends StatelessWidget {
@@ -248,6 +249,18 @@ class AppSettingsScreen extends StatelessWidget {
         ),
         const Divider(height: 1, indent: 16),
         const ChatTextSizeSetting(),
+        const Divider(height: 1, indent: 16),
+        MeshNavTile(
+          icon: Icons.style_outlined,
+          title: context.l10n.statusPill_title,
+          subtitle: statusPillStyleName(
+            context.l10n,
+            settingsService.settings.statusPillStyle,
+          ),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const StatusPillSettingsScreen()),
+          ),
+        ),
         const Divider(height: 1, indent: 16),
         SwitchListTile(
           contentPadding: const EdgeInsets.symmetric(
