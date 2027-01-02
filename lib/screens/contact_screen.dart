@@ -2,12 +2,12 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
 import '../connector/meshcore_connector.dart';
 import '../connector/meshcore_protocol.dart';
 import '../helpers/contact_advert.dart';
-import '../helpers/snack_bar_builder.dart';
 import '../l10n/contact_localization.dart';
 import '../l10n/l10n.dart';
 import '../models/bookmarked_message.dart';
@@ -15,18 +15,20 @@ import '../models/contact.dart';
 import '../models/contact_group.dart';
 import '../services/app_settings_service.dart';
 import '../services/chat_background_service.dart';
-import '../services/repeater_version_probe.dart';
-import '../services/telemetry_location_request.dart';
+import '../services/ui_view_state_service.dart';
 import '../storage/contact_group_store.dart';
+import '../storage/contact_nickname_store.dart';
 import '../theme/mesh_theme.dart';
 import '../utils/radio_guard.dart';
 import '../widgets/adaptive_app_bar_title.dart';
 import '../widgets/chat_background.dart';
+import '../widgets/chat_day_separator.dart';
 import '../widgets/chat_send_pipeline.dart';
 import '../widgets/contact_visuals.dart';
 import '../widgets/mesh_nav_tile.dart';
 import '../widgets/mesh_ui.dart';
 import '../widgets/node_header.dart';
+import '../widgets/node_info_sheet.dart';
 import '../widgets/radio_disconnected_banner.dart';
 import '../widgets/repeater_login_dialog.dart';
 import '../widgets/room_login_dialog.dart';
@@ -37,27 +39,19 @@ import 'bookmarks_screen.dart';
 import 'chat_compression_screen.dart';
 import 'chat_screen.dart';
 import 'contacts_screen.dart' show confirmRemoveContact;
-import 'neighbors_screen.dart';
+import 'line_of_sight_map_screen.dart';
 import 'path_trace_map.dart';
-import 'repeater_cli_screen.dart';
-import 'repeater_device_info_screen.dart';
-import 'repeater_settings_screen.dart';
-import 'repeater_status_screen.dart';
+import 'repeater_hub_screen.dart';
 import 'share_contact_screen.dart';
 import 'telemetry_screen.dart';
 
-/// A login to a repeater or room.
-typedef ContactLogin = ({String password, bool isAdmin});
-
 /// Everything about one contact: its four main actions as buttons, then the
-/// rest as a list. Logging in to a repeater or room adds its tools.
+/// rest as a list. It links to other pages: the tools of a repeater or room
+/// are on their own page, behind Manage.
 ///
 /// Pops `true` once the contact was removed.
 class ContactScreen extends StatefulWidget {
   final Contact contact;
-
-  /// The login that led here, or null to open the page logged out.
-  final ContactLogin? login;
 
   /// Opened from this contact's chat, so Chat goes back to it.
   final bool fromChat;
@@ -65,7 +59,6 @@ class ContactScreen extends StatefulWidget {
   const ContactScreen({
     super.key,
     required this.contact,
-    this.login,
     this.fromChat = false,
   });
 
@@ -76,7 +69,9 @@ class ContactScreen extends StatefulWidget {
 class _ContactScreenState extends State<ContactScreen> {
   final ContactGroupStore _groupStore = ContactGroupStore();
   List<ContactGroup> _groups = const [];
-  late ContactLogin? _login = widget.login;
+
+  /// The last login made from this page.
+  ({String password, bool isAdmin})? _login;
 
   /// Radio actions under way, by the row that started them.
   final Set<_Wait> _waiting = {};
@@ -188,30 +183,6 @@ class _ContactScreenState extends State<ContactScreen> {
     );
   }
 
-  Future<void> _locate(Contact contact) =>
-      _wait(_Wait.location, () => _updateLocation(contact));
-
-  Future<void> _updateLocation(Contact contact) async {
-    final result = await requestTelemetryLocation(
-      context.read<MeshCoreConnector>(),
-      contact,
-    );
-    if (!mounted) return;
-    final l10n = context.l10n;
-    showDismissibleSnackBar(
-      context,
-      content: Text(switch (result) {
-        TelemetryLocationResult.located => l10n.map_locationUpdated,
-        TelemetryLocationResult.noLocation => l10n.map_locationNotShared(
-          contact.name,
-        ),
-        TelemetryLocationResult.failed => l10n.map_locationRequestFailed(
-          contact.name,
-        ),
-      }),
-    );
-  }
-
   Future<void> _setAccess(Contact contact, _TelemetryAccess access) async {
     final write = ++_accessWrites;
     setState(() => _access = access);
@@ -304,39 +275,45 @@ class _ContactScreenState extends State<ContactScreen> {
     );
   }
 
-  Map<String, String> _chemistries(BuildContext context) => {
-    'nmc': context.l10n.appSettings_batteryNmc,
-    'lifepo4': context.l10n.appSettings_batteryLifepo4,
-    'lipo': context.l10n.appSettings_batteryLipo,
-    'lipo_hv': context.l10n.appSettings_batteryLipoHv,
-  };
+  Future<void> _editNickname(Contact contact) async {
+    final l10n = context.l10n;
+    final radioKey = context.read<MeshCoreConnector>().storageKeyHex;
+    final nickname = await showDialog<String>(
+      context: context,
+      builder: (_) => _NicknameDialog(
+        name: contact.name,
+        nickname: ContactNicknameStore.load(radioKey)[_keyHex] ?? '',
+        title: l10n.contactPage_nickname,
+      ),
+    );
+    if (nickname == null) return;
+    await ContactNicknameStore.set(radioKey, _keyHex, nickname.trim());
+    if (mounted) setState(() {});
+  }
 
-  void _pickChemistry(String current) {
-    final settings = context.read<AppSettingsService>();
-    showMeshSheet<void>(
-      context,
-      builder: (sheetContext) => SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            BottomSheetHeader(
-              title: sheetContext.l10n.appSettings_batteryChemistry,
-              subtitle: widget.contact.name,
+  void _openLineOfSight(Contact contact) {
+    final l10n = context.l10n;
+    final connector = context.read<MeshCoreConnector>();
+    final latitude = connector.selfLatitude;
+    final longitude = connector.selfLongitude;
+    _open<void>(
+      LineOfSightMapScreen(
+        title: l10n.map_losScreenTitle,
+        candidates: [
+          if (latitude != null && longitude != null)
+            LineOfSightEndpoint(
+              label: l10n.pathTrace_you,
+              point: LatLng(latitude, longitude),
+              color: MeshMapTheme.of(context).accent,
+              icon: Icons.person_pin_circle,
             ),
-            for (final MapEntry(:key, :value) in _chemistries(
-              sheetContext,
-            ).entries)
-              MeshSheetOption(
-                label: value,
-                selected: key == current,
-                onTap: () {
-                  settings.setBatteryChemistryForRepeater(_keyHex, key);
-                  Navigator.pop(sheetContext);
-                },
-              ),
-            const SizedBox(height: 8),
-          ],
-        ),
+          LineOfSightEndpoint(
+            label: contact.name,
+            point: LatLng(contact.latitude!, contact.longitude!),
+            color: mapNodeTypeColor(contact.type),
+            icon: mapNodeTypeIcon(contact.type),
+          ),
+        ],
       ),
     );
   }
@@ -347,50 +324,52 @@ class _ContactScreenState extends State<ContactScreen> {
     final connector = context.watch<MeshCoreConnector>();
     final contact = _liveContact(connector);
     final offline = isRadioReadOnly(connector);
-    final saved = _isSaved(connector);
-    final favorite = contact.isFavorite;
-    final login = _login;
+    final viewState = context.watch<UiViewStateService>();
     return Scaffold(
       appBar: AppBar(
         title: AdaptiveAppBarTitle(l10n.contactPage_contact),
         centerTitle: true,
         bottom: SyncProgressAppBarBottom(busy: _waiting.isNotEmpty),
         actions: [
-          IconButton(
-            tooltip: favorite
-                ? l10n.listFilter_removeFromFavorites
-                : l10n.listFilter_addToFavorites,
-            icon: Icon(favorite ? Icons.star : Icons.star_border),
-            color: favorite ? MeshPalette.warn : null,
-            onPressed: offline || !saved
-                ? null
-                : () =>
-                      connector.setContactFlags(contact, isFavorite: !favorite),
+          PopupMenuButton<ContactPageView>(
+            tooltip: l10n.contacts_moreOptions,
+            onSelected: viewState.setContactPageView,
+            itemBuilder: (_) => [
+              for (final (view, label) in [
+                (ContactPageView.byTask, l10n.contactPage_viewByTask),
+                (ContactPageView.folding, l10n.contactPage_viewFolding),
+              ])
+                PopupMenuItem(
+                  value: view,
+                  child: MeshMenuItemRow(
+                    icon: view == viewState.contactPageView
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_unchecked,
+                    label: label,
+                    selected: view == viewState.contactPageView,
+                  ),
+                ),
+            ],
           ),
         ],
       ),
       body: SafeArea(
         top: false,
         child: MeshSettingsTileTheme(
-          child: Column(
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: 24),
             children: [
-              // Reads 'ver' once so telemetry label profiles can auto-apply.
-              // Outside the list, which would build it again on scrolling.
-              if (login != null &&
-                  login.isAdmin &&
-                  contact.type == advTypeRepeater)
-                RepeaterVersionProbeOnOpen(repeater: contact),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.only(bottom: 24),
-                  children: [
-                    const RadioDisconnectedBanner(),
-                    const SizedBox(height: 8),
-                    _header(contact, connector),
-                    _buttons(contact, connector, offline),
-                    ..._sections(contact, connector, offline),
-                  ],
-                ),
+              const RadioDisconnectedBanner(),
+              const SizedBox(height: 8),
+              _header(contact, connector),
+              _buttons(contact, connector, offline),
+              if (viewState.contactPageView == ContactPageView.folding)
+                const SizedBox(height: 8),
+              ..._sections(
+                contact,
+                connector,
+                offline,
+                folding: viewState.contactPageView == ContactPageView.folding,
               ),
             ],
           ),
@@ -399,17 +378,23 @@ class _ContactScreenState extends State<ContactScreen> {
     );
   }
 
+  String? _nickname(MeshCoreConnector connector) =>
+      ContactNicknameStore.load(connector.storageKeyHex)[_keyHex];
+
   Widget _header(Contact contact, MeshCoreConnector connector) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     final login = _login;
     final heard = resolveContactLastSeen(contact);
     final isFlood = (contact.pathOverride ?? contact.pathLength) < 0;
+    final nickname = _nickname(connector);
     return NodeHeader(
       summary: NodeSummary(
-        name: contact.name,
+        name: nickname ?? contact.name,
         selectableName: true,
-        line: contact.typeLabel(l10n),
+        line: nickname == null
+            ? contact.typeLabel(l10n)
+            : '${contact.name} · ${contact.typeLabel(l10n)}',
         chips: [
           if (login != null)
             StatusChip(
@@ -434,6 +419,7 @@ class _ContactScreenState extends State<ContactScreen> {
         ],
       ),
       publicKeyHex: contact.publicKeyHex,
+      nodeName: contact.name,
       type: contact.type,
       latitude: contact.hasLocation ? contact.latitude : null,
       longitude: contact.hasLocation ? contact.longitude : null,
@@ -442,7 +428,8 @@ class _ContactScreenState extends State<ContactScreen> {
 
   Widget _buttons(Contact contact, MeshCoreConnector connector, bool offline) {
     final l10n = context.l10n;
-    final loggedIn = _login != null;
+    final login = _login;
+    final favorite = contact.isFavorite;
     final unread = widget.fromChat
         ? 0
         : connector.getUnreadCountForContact(contact);
@@ -459,51 +446,50 @@ class _ContactScreenState extends State<ContactScreen> {
       icon: Icons.bar_chart,
       label: l10n.contact_telemetry,
       primary: primary,
-      // Repeaters answer only those who logged in.
-      onTap: radio(
-        () => contact.type == advTypeRepeater && !loggedIn
-            ? _logIn(contact, then: () => _openTelemetry(contact))
-            : _openTelemetry(contact),
-      ),
+      onTap: radio(() => _openTelemetry(contact)),
     );
-    // Before login: log in. After it: the first tool.
-    _ActionButton manage({bool primary = false}) => loggedIn
-        ? _ActionButton(
-            icon: Icons.analytics_outlined,
-            label: l10n.repeater_status,
-            primary: primary,
-            onTap: radio(() => _openStatus(contact)),
-          )
-        : _ActionButton(
-            icon: Icons.admin_panel_settings_outlined,
-            label: l10n.contactPage_manage,
-            primary: primary,
-            onTap: radio(() => _logIn(contact)),
-          );
-    final trace = _ActionButton(
-      icon: Icons.radar,
-      label: contact.type == advTypeRepeater
-          ? l10n.contacts_ping
-          : l10n.contactPage_trace,
-      onTap: radio(() => _trace(contact)),
+    _ActionButton manage({bool primary = false}) => _ActionButton(
+      icon: Icons.admin_panel_settings_outlined,
+      label: l10n.contactPage_manage,
+      primary: primary,
+      // A guest is asked again, to be able to log in as admin.
+      onTap: radio(
+        () => login != null && login.isAdmin
+            ? _openManagement(contact)
+            : _logIn(contact, then: () => _openManagement(contact)),
+      ),
     );
     final routing = _ActionButton(
       icon: Icons.route,
       label: l10n.routing_title,
       onTap: () => ContactRoutingSheet.show(context, contact: contact),
     );
-    final locate = _ActionButton(
-      icon: Icons.my_location,
-      label: l10n.contactPage_locate,
-      busy: _waiting.contains(_Wait.location),
-      onTap: _isSaved(connector) ? radio(() => _locate(contact)) : null,
+    final star = _ActionButton(
+      icon: favorite ? Icons.star : Icons.star_border,
+      iconColor: favorite ? MeshPalette.warn : null,
+      label: l10n.contactPage_favorite,
+      toggled: favorite,
+      onTap: _isSaved(connector)
+          ? radio(
+              () => connector.setContactFlags(contact, isFavorite: !favorite),
+            )
+          : null,
     );
 
     final actions = switch (contact.type) {
-      advTypeRepeater => [manage(primary: true), trace, routing, telemetry()],
+      advTypeRepeater => [
+        manage(primary: true),
+        _ActionButton(
+          icon: Icons.radar,
+          label: l10n.contacts_ping,
+          onTap: radio(() => _trace(contact)),
+        ),
+        routing,
+        star,
+      ],
       // Offline a room opens its saved history; logging in needs the radio.
       advTypeRoom => [
-        loggedIn || offline || widget.fromChat
+        login != null || offline || widget.fromChat
             ? chat()
             : _ActionButton(
                 icon: Icons.meeting_room_outlined,
@@ -513,17 +499,16 @@ class _ContactScreenState extends State<ContactScreen> {
                 onTap: () => _logIn(contact, then: () => _openChat(contact)),
               ),
         manage(),
-        trace,
         routing,
+        star,
       ],
       advTypeSensor => [
         telemetry(primary: true),
         chat(primary: false),
         routing,
-        locate,
+        star,
       ],
-      _ when _canTrace(contact) => [chat(), trace, routing, telemetry()],
-      _ => [chat(), routing, telemetry(), locate],
+      _ => [chat(), telemetry(), routing, star],
     };
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
@@ -548,9 +533,6 @@ class _ContactScreenState extends State<ContactScreen> {
     );
   }
 
-  /// Chat and sensor nodes answer a trace only along a path with hops.
-  bool _canTrace(Contact contact) => contact.pathLength > 0;
-
   void _openTelemetry(Contact contact) =>
       _open<void>(TelemetryScreen(contact: contact));
 
@@ -562,22 +544,26 @@ class _ContactScreenState extends State<ContactScreen> {
     ),
   );
 
-  void _openStatus(Contact contact) => _open<void>(
-    RepeaterStatusScreen(repeater: contact, password: _login!.password),
+  void _openManagement(Contact contact) => _open<void>(
+    RepeaterHubScreen(
+      repeater: contact,
+      password: _login!.password,
+      isAdmin: _login!.isAdmin,
+    ),
   );
 
   List<Widget> _sections(
     Contact contact,
     MeshCoreConnector connector,
-    bool offline,
-  ) {
+    bool offline, {
+    required bool folding,
+  }) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     final settings = context.watch<AppSettingsService>();
     final saved = _isSaved(connector);
     final isRepeater = contact.type == advTypeRepeater;
-    final isRoom = contact.type == advTypeRoom;
-    final login = _login;
+    final nickname = _nickname(connector);
     final groups = [
       for (final group in _groups)
         if (group.memberKeys.contains(_keyHex)) group.name,
@@ -589,7 +575,6 @@ class _ContactScreenState extends State<ContactScreen> {
           location: contact.teleLocEnabled,
           environment: contact.teleEnvEnabled,
         );
-    final chemistry = settings.batteryChemistryForRepeater(_keyHex);
 
     Widget row(
       IconData icon,
@@ -628,110 +613,73 @@ class _ContactScreenState extends State<ContactScreen> {
       onChanged: onChanged,
     );
 
-    // The tools of a repeater or room; disabled until [login].
-    List<Widget> tools() {
-      final password = login?.password ?? '';
-      final admin = login == null || login.isAdmin;
-      Widget tool(IconData icon, String title, Widget Function() page) => row(
-        icon,
-        title,
-        login == null ? null : () => _open<void>(page()),
-        needsRadio: true,
-      );
-      return [
-        // Rooms share their firmware and operator info only with admins.
-        if (isRepeater || admin)
-          tool(
-            Icons.info_outline,
-            l10n.settings_deviceInfo,
-            () => RepeaterDeviceInfoScreen(repeater: contact, isAdmin: admin),
-          ),
-        tool(
-          Icons.analytics_outlined,
-          l10n.repeater_status,
-          () => RepeaterStatusScreen(repeater: contact, password: password),
-        ),
-        tool(
-          Icons.bar_chart,
-          l10n.repeater_telemetry,
-          () => TelemetryScreen(contact: contact),
-        ),
-        if (isRepeater)
-          tool(
-            Icons.hub_outlined,
-            l10n.repeater_neighbors,
-            () => NeighborsScreen(repeater: contact, password: password),
-          ),
-        if (admin) ...[
-          tool(
-            Icons.terminal,
-            l10n.repeater_cli,
-            () => RepeaterCliScreen(repeater: contact, password: password),
-          ),
-          tool(
-            Icons.settings_outlined,
-            l10n.repeater_settings,
-            () => RepeaterSettingsScreen(repeater: contact, password: password),
-          ),
-        ],
-        if (login != null && login.isAdmin)
-          row(
-            Icons.battery_full,
-            l10n.appSettings_batteryChemistry,
-            () => _pickChemistry(chemistry),
-            value: _chemistries(context)[chemistry],
-          ),
-      ];
-    }
+    Widget info(IconData icon, String title, String value) =>
+        MeshNavTile(icon: icon, title: title, value: value, readOnly: true);
 
-    return [
-      if (login != null)
-        _Section(
-          login.isAdmin
-              ? l10n.repeater_managementTools
-              : l10n.repeater_guestTools,
-          rows: tools(),
-        ),
-      _Section(
-        l10n.contactPage_connection,
+    final heard = formatContactLastSeen(l10n, resolveContactLastSeen(contact));
+    final path = contact.pathLabel(
+      l10n,
+      pathHashByteWidth: connector.pathHashByteWidth,
+    );
+    final advertAt = contact.lastSeen;
+    final none = l10n.contactPage_groupsNone;
+    final names = [?nickname, ...groups];
+    final readable = [
+      if (access.base) l10n.contact_teleBase,
+      if (access.location) l10n.contact_teleLoc,
+      if (access.environment) l10n.contact_teleEnv,
+    ];
+
+    final sections = [
+      _SectionData(
+        icon: Icons.cell_tower,
+        title: l10n.contactPage_signal,
+        summary: '$path, $heard',
         rows: [
-          // With hops, the one of these two that is not a button. Repeaters and
-          // rooms can be traced from theirs and send GPS only to admins.
-          if (!isRepeater && !isRoom && _canTrace(contact))
-            if (contact.type == advTypeSensor)
-              row(
-                Icons.radar,
-                l10n.contacts_pathTrace,
-                () => _trace(contact),
-                needsRadio: true,
-              )
-            else if (saved)
-              row(
-                Icons.my_location,
-                l10n.map_requestLocation,
-                () => _locate(contact),
-                needsRadio: true,
-                wait: _Wait.location,
-              ),
+          // On a repeater it is the Ping button. Chat and sensor nodes answer
+          // a trace only along a path with hops.
+          if (contact.type == advTypeRoom ||
+              (!isRepeater && contact.pathLength > 0))
+            row(
+              Icons.radar,
+              l10n.contacts_pathTrace,
+              () => _trace(contact),
+              needsRadio: true,
+            ),
+          if (contact.hasLocation)
+            row(
+              Icons.visibility_outlined,
+              l10n.map_lineOfSight,
+              () => _openLineOfSight(contact),
+            ),
+          // Zero for a contact added without an advert.
+          if (advertAt.millisecondsSinceEpoch > 0)
+            info(
+              Icons.podcasts,
+              l10n.contactPage_lastAdvert,
+              '${formatChatDayLabel(context, advertAt)} '
+              '${formatChatTime(context, advertAt)}',
+            ),
+          // An advert carries the node's own time, so one from the future
+          // means its clock runs ahead. A slow clock can't be told from an old
+          // advert, so it isn't shown.
+          if (advertAt.isAfter(DateTime.now().add(const Duration(minutes: 5))))
+            info(
+              Icons.schedule,
+              l10n.contactPage_nodeClock,
+              l10n.contactPage_clockAhead,
+            ),
         ],
       ),
-      _Section(
-        l10n.contactPage_contact,
+      _SectionData(
+        icon: Icons.share_outlined,
+        title: l10n.contactPage_share,
+        summary: l10n.contactPage_shareSummary,
         rows: [
           row(
             Icons.qr_code_2,
             l10n.shareContact_title,
             () => _openShare(contact),
-          ),
-          row(
-            Icons.group_outlined,
-            l10n.contactPage_groups,
-            _groupStore.publicKeyHex.isEmpty
-                ? null
-                : () => _showGroups(contact),
-            value: groups.isEmpty
-                ? l10n.contactPage_groupsNone
-                : groups.join(', '),
           ),
           row(
             Icons.content_copy,
@@ -755,9 +703,36 @@ class _ContactScreenState extends State<ContactScreen> {
           ),
         ],
       ),
+      _SectionData(
+        icon: Icons.label_outline,
+        title: folding
+            ? l10n.contactPage_nameGroups
+            : l10n.contactPage_organize,
+        summary: names.isEmpty ? none : names.join(', '),
+        rows: [
+          row(
+            Icons.edit_outlined,
+            l10n.contactPage_nickname,
+            connector.storageKeyHex.isEmpty
+                ? null
+                : () => _editNickname(contact),
+            value: nickname ?? none,
+          ),
+          row(
+            Icons.group_outlined,
+            l10n.contactPage_groups,
+            _groupStore.publicKeyHex.isEmpty
+                ? null
+                : () => _showGroups(contact),
+            value: groups.isEmpty ? none : groups.join(', '),
+          ),
+        ],
+      ),
       if (!isRepeater) ...[
-        _Section(
-          l10n.contactPage_chat,
+        _SectionData(
+          icon: Icons.chat_bubble_outline,
+          title: l10n.contactPage_chat,
+          summary: l10n.contactPage_chatSummary,
           rows: [
             row(
               Icons.bookmark_border,
@@ -801,8 +776,10 @@ class _ContactScreenState extends State<ContactScreen> {
             ),
           ],
         ),
-        _Section(
-          l10n.contactPage_mayRead,
+        _SectionData(
+          icon: Icons.shield_outlined,
+          title: l10n.contactPage_mayRead,
+          summary: readable.isEmpty ? none : readable.join(', '),
           rows: [
             toggle(
               Icons.battery_std,
@@ -846,10 +823,12 @@ class _ContactScreenState extends State<ContactScreen> {
           ],
         ),
       ],
-      if (login == null && (isRepeater || isRoom))
-        _Section(l10n.contactPage_afterLogin, rows: tools()),
-      _Section(
-        l10n.contacts_remove,
+      _SectionData(
+        icon: Icons.delete_outline,
+        title: l10n.contacts_remove,
+        summary: isRepeater
+            ? l10n.contactPage_removeContact
+            : l10n.contactPage_removeChatOrContact,
         rows: [
           if (!isRepeater)
             row(
@@ -873,52 +852,165 @@ class _ContactScreenState extends State<ContactScreen> {
           ),
         ],
       ),
+    ].where((section) => section.rows.isNotEmpty);
+
+    return [
+      for (final (i, section) in sections.indexed)
+        folding
+            ? _FoldingSection(section, initiallyOpen: i == 0)
+            : _Section(section),
     ];
   }
 }
 
-enum _Wait { location, copy, advert }
+enum _Wait { copy, advert }
 
 typedef _TelemetryAccess = ({bool base, bool location, bool environment});
 
-/// A titled card of [rows]; nothing when there are none.
-class _Section extends StatelessWidget {
-  final String label;
+class _SectionData {
+  final IconData icon;
+  final String title;
+
+  /// What a folded section says under its title.
+  final String summary;
   final List<Widget> rows;
 
-  const _Section(this.label, {required this.rows});
+  const _SectionData({
+    required this.icon,
+    required this.title,
+    required this.summary,
+    required this.rows,
+  });
+
+  List<Widget> get dividedRows => [
+    for (final (i, row) in rows.indexed) ...[
+      if (i > 0) const Divider(height: 1, indent: 16),
+      row,
+    ],
+  ];
+}
+
+/// A title over a card with the rows.
+class _Section extends StatelessWidget {
+  final _SectionData data;
+
+  const _Section(this.data);
 
   @override
   Widget build(BuildContext context) {
-    if (rows.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(label),
+        SectionHeader(data.title),
         MeshCard(
           padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              for (final (i, row) in rows.indexed) ...[
-                if (i > 0) const Divider(height: 1, indent: 16),
-                row,
-              ],
-            ],
-          ),
+          child: Column(children: data.dividedRows),
         ),
       ],
     );
   }
 }
 
-/// A 52px rounded square over its label. A null [onTap] dims it; [busy] shows
-/// the spinner instead of the icon and ignores taps.
+/// A card whose first row opens the others in place.
+class _FoldingSection extends StatelessWidget {
+  final _SectionData data;
+  final bool initiallyOpen;
+
+  const _FoldingSection(this.data, {required this.initiallyOpen});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return MeshCard(
+      padding: EdgeInsets.zero,
+      child: ExpansionTile(
+        // Keeps it open while scrolled out of view.
+        key: PageStorageKey(data.icon),
+        initiallyExpanded: initiallyOpen,
+        tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+        shape: const Border(),
+        collapsedShape: const Border(),
+        iconColor: scheme.onSurfaceVariant,
+        textColor: scheme.onSurface,
+        leading: Icon(data.icon),
+        title: Text(data.title),
+        subtitle: Text(
+          data.summary,
+          style: TextStyle(color: scheme.onSurfaceVariant),
+        ),
+        children: [const Divider(height: 1), ...data.dividedRows],
+      ),
+    );
+  }
+}
+
+/// Pops the nickname as typed, or null when cancelled.
+class _NicknameDialog extends StatefulWidget {
+  final String title;
+  final String name;
+  final String nickname;
+
+  const _NicknameDialog({
+    required this.title,
+    required this.name,
+    required this.nickname,
+  });
+
+  @override
+  State<_NicknameDialog> createState() => _NicknameDialogState();
+}
+
+class _NicknameDialogState extends State<_NicknameDialog> {
+  late final _controller = TextEditingController(text: widget.nickname);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _save() => Navigator.pop(context, _controller.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return AlertDialog(
+      title: Text(widget.title),
+      content: SingleChildScrollView(
+        child: TextField(
+          controller: _controller,
+          autofocus: true,
+          maxLength: 31,
+          textCapitalization: TextCapitalization.words,
+          decoration: InputDecoration(
+            hintText: widget.name,
+            helperText: l10n.contactPage_nicknameHint,
+            helperMaxLines: 4,
+          ),
+          onSubmitted: (_) => _save(),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.common_cancel),
+        ),
+        FilledButton(onPressed: _save, child: Text(l10n.common_save)),
+      ],
+    );
+  }
+}
+
+/// One of the four main actions: a rounded square over its label.
 class _ActionButton extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
   final bool primary;
-  final bool busy;
+  final Color? iconColor;
+
+  /// On or off, for a button that switches something.
+  final bool? toggled;
   final int badge;
 
   const _ActionButton({
@@ -926,7 +1018,8 @@ class _ActionButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.primary = false,
-    this.busy = false,
+    this.iconColor,
+    this.toggled,
     this.badge = 0,
   });
 
@@ -943,9 +1036,10 @@ class _ActionButton extends StatelessWidget {
     return MergeSemantics(
       child: Semantics(
         button: true,
-        enabled: onTap != null && !busy,
+        toggled: toggled,
+        enabled: onTap != null,
         child: InkWell(
-          onTap: busy ? null : onTap,
+          onTap: onTap,
           borderRadius: BorderRadius.circular(MeshRadii.md),
           child: Opacity(
             opacity: onTap == null ? 0.5 : 1,
@@ -964,24 +1058,19 @@ class _ActionButton extends StatelessWidget {
                           color: fill,
                         ),
                         alignment: Alignment.center,
-                        child: busy
-                            ? const SizedBox.square(
-                                dimension: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : Icon(
-                                icon,
-                                size: 24,
-                                color: primary
-                                    ? scheme.onPrimary
-                                    : readableAccent(
-                                        scheme.primary,
-                                        fill,
-                                        minContrast: 3,
-                                      ),
-                              ),
+                        child: Icon(
+                          icon,
+                          size: 24,
+                          color:
+                              iconColor ??
+                              (primary
+                                  ? scheme.onPrimary
+                                  : readableAccent(
+                                      scheme.primary,
+                                      fill,
+                                      minContrast: 3,
+                                    )),
+                        ),
                       ),
                       if (badge > 0)
                         PositionedDirectional(

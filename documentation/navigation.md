@@ -46,16 +46,15 @@ ConnectScreen (root when no radio is remembered; otherwise pushed from the conne
 ContactsScreen (selected=0)
   ├─ [quick-switch 1] → pushReplacement → ChannelsScreen
   ├─ [quick-switch 2] → pushReplacement → MapScreen
-  ├─ [tap chat, sensor or room contact] → push → ChatScreen (rooms log in first)
-  ├─ [tap repeater; tap avatar or long-press any contact] → push → ContactScreen
+  ├─ [tap a contact] → push → ContactScreen
   ├─ [FAB / overflow > Add Contact] → push → AddContactScreen
   ├─ [overflow > Settings] → push → SettingsScreen
   └─ [overflow > Discovered] → push → DiscoveryScreen
 
 ContactScreen (also from the name in a ChatScreen)
   ├─ [Chat] → push → ChatScreen (back to it when opened from there)
-  ├─ [Manage] → login dialog → the management tools on the same page
-  └─ [rows] → push → telemetry, location, share, bookmarks, compression and tool screens
+  ├─ [Manage] → login dialog → push → RepeaterHubScreen
+  └─ [buttons and rows] → push → telemetry, path trace, location, line of sight, share, bookmarks and compression screens
 
 ChannelsScreen (selected=1)
   ├─ [quick-switch 0] → pushReplacement → ContactsScreen

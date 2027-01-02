@@ -35,6 +35,7 @@ import '../models/bookmarked_message.dart';
 import '../models/contact.dart';
 import '../models/message.dart';
 import '../services/app_settings_service.dart';
+import '../storage/contact_nickname_store.dart';
 import '../services/chat_text_scale_service.dart';
 import '../services/path_history_service.dart';
 import '../services/translation_service.dart';
@@ -53,6 +54,7 @@ import 'chat_compression_screen.dart';
 import 'contact_screen.dart';
 import 'contacts_screen.dart' show confirmRemoveContact;
 import 'map_screen.dart';
+import 'repeater_hub_screen.dart';
 import '../widgets/emoji_picker.dart';
 import '../widgets/gif_message.dart';
 import '../widgets/jump_to_bottom_button.dart';
@@ -476,7 +478,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                 child: SizedBox(
                                   width: double.infinity,
                                   child: Text(
-                                    contact.name,
+                                    ContactNicknameStore.load(
+                                          connector.storageKeyHex,
+                                        )[contact.publicKeyHex] ??
+                                        contact.name,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -1204,24 +1209,38 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         room: room,
         onLogin: (password, isAdmin) {
           if (!mounted) return;
-          _openContactPage(login: (password: password, isAdmin: isAdmin));
+          Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => RepeaterHubScreen(
+                repeater: room,
+                password: password,
+                isAdmin: isAdmin,
+              ),
+            ),
+          );
         },
       ),
     );
   }
 
-  Future<void> _openContactPage({ContactLogin? login}) async {
+  Future<void> _openContactPage() async {
     final removed = await Navigator.push<bool>(
       context,
       MaterialPageRoute<bool>(
         builder: (_) => ContactScreen(
           contact: _resolveContact(context.read<MeshCoreConnector>()),
-          login: login,
           fromChat: true,
         ),
       ),
     );
-    if (removed == true && mounted) Navigator.of(context).pop(true);
+    if (!mounted) return;
+    if (removed == true) {
+      Navigator.of(context).pop(true);
+    } else {
+      // The nickname may have changed.
+      setState(() {});
+    }
   }
 
   void _openChat(BuildContext context, Contact contact) {

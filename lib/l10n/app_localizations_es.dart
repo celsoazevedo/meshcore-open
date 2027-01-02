@@ -10023,19 +10023,50 @@ class AppLocalizationsEs extends AppLocalizations {
   String get contactPage_join => 'Join';
 
   @override
-  String get contactPage_locate => 'Locate';
-
-  @override
   String get contactPage_manage => 'Manage';
 
   @override
-  String get contactPage_trace => 'Trace';
-
-  @override
-  String get contactPage_connection => 'Connection';
+  String get contactPage_favorite => 'Favorite';
 
   @override
   String get contactPage_contact => 'Contact';
+
+  @override
+  String get contactPage_viewByTask => 'By Task';
+
+  @override
+  String get contactPage_viewFolding => 'Folding Sections';
+
+  @override
+  String get contactPage_signal => 'Signal and Route';
+
+  @override
+  String get contactPage_lastAdvert => 'Last Advert';
+
+  @override
+  String get contactPage_nodeClock => 'Node Clock';
+
+  @override
+  String get contactPage_clockAhead => 'Ahead';
+
+  @override
+  String get contactPage_share => 'Share';
+
+  @override
+  String get contactPage_shareSummary => 'QR code, link, advert';
+
+  @override
+  String get contactPage_organize => 'Organize';
+
+  @override
+  String get contactPage_nameGroups => 'Name and Groups';
+
+  @override
+  String get contactPage_nickname => 'Nickname';
+
+  @override
+  String get contactPage_nicknameHint =>
+      'Only shown in this app. Leave it empty to use the contact\'s own name.';
 
   @override
   String get contactPage_groups => 'Groups';
@@ -10048,8 +10079,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'No groups yet. Create one from the group menu in Contacts.';
 
   @override
-  String get contactPage_mayRead => 'This contact may read';
+  String get contactPage_chatSummary => 'Bookmarks, compression, background';
 
   @override
-  String get contactPage_afterLogin => 'After login';
+  String get contactPage_mayRead => 'This Contact May Read';
+
+  @override
+  String get contactPage_removeChatOrContact => 'The chat or the contact';
+
+  @override
+  String get contactPage_removeContact => 'The contact';
 }

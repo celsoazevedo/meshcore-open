@@ -67,45 +67,44 @@ The group editor lists **Current members (N)** first, each with a remove button.
 
 ## Tap Actions
 
-| Contact Type | Action on Tap |
-|---|---|
-| Chat / Sensor | Opens ChatScreen for direct messaging |
-| Repeater | Opens the [contact page](#contact-page) |
-| Room | Shows password login dialog → opens ChatScreen for room chat |
-
-Tapping the avatar, a long-press, or a right-click (desktop apps and desktop browsers) opens the contact page for any type. The shield button on repeaters and rooms logs in first, then opens it.
+A tap opens the [contact page](#contact-page), for any type. So do a long-press and a right-click (desktop apps and desktop browsers). The shield button on repeaters and rooms logs in, then opens the [management page](repeater-management.md).
 
 ## Contact Page
 
-Everything about one contact. It also opens from the name at the top of a direct or room chat, and from **Info** in the chat menu. Opening it sends nothing over the mesh.
+Everything about one contact, and the way to the pages that go with it. It also opens from the name at the top of a direct or room chat, and from **Info** in the chat menu. Opening it sends nothing over the mesh.
 
-At the top, a card like the one on Device Info: name, type, when it was last heard, the public key (opens Share) and the location (opens the map) when it has one. It also shows the current route, and Admin or Guest after a login. The favorite star is in the app bar. Four buttons follow:
+At the top, a card like the one on Device Info: name, type, when it was last heard, the current route, the public key (opens Share) and the location (opens the map) when it has one. It also shows Admin or Guest after a login from this page. Four buttons follow:
 
 | Contact Type | Buttons |
 |---|---|
-| Chat | Chat, Trace, Routing, Telemetry; without hops Chat, Routing, Telemetry, Locate |
-| Repeater | Manage, Ping, Routing, Telemetry |
-| Room | Join, Manage, Trace, Routing |
-| Sensor | Telemetry, Chat, Routing, Locate |
+| Chat | Chat, Telemetry, Routing, Favorite |
+| Repeater | Manage, Ping, Routing, Favorite |
+| Room | Join, Manage, Routing, Favorite |
+| Sensor | Telemetry, Chat, Routing, Favorite |
 
-- Chat and sensor contacts can only be traced along a path with hops
-- **Locate** asks the contact for its position, like Update Location in the list. It needs a contact saved on the radio
-- **Manage** and **Join** log in first. After that they read **Status** and **Chat**. **Telemetry** on a repeater also logs in first
+- **Manage** logs in, then opens the [management page](repeater-management.md). After an admin login it opens that page at once; a guest is asked again, to be able to log in as admin
+- **Join** logs in, then opens the room's chat. After that it reads **Chat**
 
-The list under the buttons:
+The sections under the buttons:
 
 | Section | Rows |
 |---|---|
-| Management Tools / Guest Tools | Repeaters and rooms, once logged in: see [Repeater Management](repeater-management.md#management-tools). Before login they are listed, disabled, under **After Login** |
-| Connection | Only on a path with hops: Update Location (chat contacts) or Path Trace (sensors), the one that is not a button |
-| Contact | Share Contact (QR code and public key), Groups, Copy Contact to Clipboard (a `meshcore://<hex>` link), Share Contact by Advert (broadcasts the contact's advertisement one hop) |
+| Signal and Route | Path Trace (rooms, and chat and sensor contacts on a path with hops), Line of Sight (contacts with a location), Last Advert, and Node Clock when the contact's clock runs ahead |
+| Share | Share Contact (QR code and public key), Copy Contact to Clipboard (a `meshcore://<hex>` link), Share Contact by Advert (broadcasts the contact's advertisement one hop) |
+| Organize | Nickname and Groups |
 | Chat | Not on repeaters: Bookmarks, Compression, Chat Background, Enable URL Images |
 | This Contact May Read | Not on repeaters: which of your radio's telemetry this contact can ask for (Base, Location, Environment). Applies when the matching mode in Settings → Privacy is Allow by Contact |
 | Remove | Clear Chat (not on repeaters) and Remove from Contacts |
 
+The overflow menu chooses between **By Task**, with every section open, and **Folding Sections**, where each section is a row that opens in place. The app remembers the choice.
+
+**Last Advert** is the time in the contact's last advert, set by its own clock. A time in the future means that clock runs ahead. A slow clock can't be told from an old advert, so it isn't shown.
+
+A **nickname** is kept in the app, per radio, and is part of backups. It shows on this page, in the contact list (which also searches and sorts by it) and at the top of the chat. Other screens, notifications and shared contacts use the contact's own name.
+
 A login lasts while the page is open. Removing a contact asks first and clears its messages. If auto-add is on for that type, the radio adds it back the next time it advertises; the dialog warns about this. The map node card offers the same action for a saved contact.
 
-While offline, rows that need the radio are disabled. Chat opens the saved messages, and Routing, Location, Share, Groups and the Chat rows still work.
+While offline, what needs the radio is disabled. Chat opens the saved messages, and Routing, Location, Line of Sight, Share Contact, Nickname, Groups and the Chat rows still work.
 
 ## App Bar Menus
 

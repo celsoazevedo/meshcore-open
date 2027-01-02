@@ -15,7 +15,7 @@ import 'package:meshcore_open/review_mode/review_radio.dart';
 import 'package:meshcore_open/screens/chat_screen.dart';
 import 'package:meshcore_open/screens/contact_screen.dart';
 import 'package:meshcore_open/screens/contacts_screen.dart';
-import 'package:meshcore_open/screens/repeater_status_screen.dart';
+import 'package:meshcore_open/screens/repeater_hub_screen.dart';
 import 'package:meshcore_open/models/contact.dart';
 import 'package:meshcore_open/widgets/room_login_dialog.dart';
 import 'package:meshcore_open/widgets/repeater_login_dialog.dart';
@@ -108,38 +108,24 @@ void main() {
     await tester.pump(const Duration(minutes: 5));
   }
 
-  testWidgets('a room logs in, then opens its chat', (tester) async {
+  RepeaterHubScreen hub(WidgetTester tester) =>
+      tester.widget<RepeaterHubScreen>(find.byType(RepeaterHubScreen));
+
+  testWidgets('a room opens its page without a login', (tester) async {
     final room = await open(tester, advTypeRoom, (_) => const ContactsScreen());
     await tap(tester, row(room));
-    expect(find.byType(ChatScreen), findsNothing);
-    await logIn<RoomLoginDialog>(tester, admin: false);
-    expect(find.byType(ChatScreen), findsOneWidget);
+    expect(find.byType(RoomLoginDialog), findsNothing);
+    expect(page(tester).contact.publicKeyHex, room.publicKeyHex);
     await close(tester);
   });
 
-  testWidgets('a repeater opens its page without a login', (tester) async {
-    final repeater = await open(
-      tester,
-      advTypeRepeater,
-      (_) => const ContactsScreen(),
-    );
-    await tap(tester, row(repeater));
-    expect(find.byType(RepeaterLoginDialog), findsNothing);
-    expect(page(tester).login, isNull);
-    await close(tester);
-  });
-
-  testWidgets('the shield button logs in and opens the page', (tester) async {
+  testWidgets('the shield button logs in and opens the management page', (
+    tester,
+  ) async {
     final room = await open(tester, advTypeRoom, (_) => const ContactsScreen());
     await tap(tester, manageIcon(room));
     await logIn<RoomLoginDialog>(tester, admin: true);
-    expect(page(tester).login, (password: 'pw', isAdmin: true));
-    // The password reaches the tools.
-    await tap(tester, button(_l10n.repeater_status));
-    final status = tester.widget<RepeaterStatusScreen>(
-      find.byType(RepeaterStatusScreen),
-    );
-    expect(status.password, 'pw');
+    expect((hub(tester).password, hub(tester).isAdmin), ('pw', true));
     await close(tester);
 
     final repeater = await open(
@@ -149,7 +135,7 @@ void main() {
     );
     await tap(tester, manageIcon(repeater));
     await logIn<RepeaterLoginDialog>(tester, admin: false);
-    expect(page(tester).login, (password: 'pw', isAdmin: false));
+    expect((hub(tester).password, hub(tester).isAdmin), ('pw', false));
     await close(tester);
   });
 
@@ -160,19 +146,20 @@ void main() {
     expect(find.byType(ChatScreen), findsOneWidget);
     // Back on the page, the login is kept.
     await tap(tester, find.byType(BackButton));
-    expect(button(_l10n.repeater_status), findsOneWidget);
+    expect(button(_l10n.contactPage_join), findsNothing);
+    expect(button(_l10n.contactPage_chat), findsOneWidget);
+    expect(find.text(_l10n.repeater_roleGuest), findsOneWidget);
     await close(tester);
   });
 
-  testWidgets('Room Management in a chat opens the page logged in', (
+  testWidgets('Room Management in a chat opens the management page', (
     tester,
   ) async {
     await open(tester, advTypeRoom, (room) => ChatScreen(contact: room));
     await tap(tester, find.byIcon(Icons.more_vert));
     await tap(tester, find.text(_l10n.room_management));
     await logIn<RoomLoginDialog>(tester, admin: true);
-    expect(page(tester).login, (password: 'pw', isAdmin: true));
-    expect(page(tester).fromChat, isTrue);
+    expect(hub(tester).isAdmin, isTrue);
     await close(tester);
   });
 

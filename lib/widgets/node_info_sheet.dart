@@ -9,7 +9,7 @@ import '../l10n/contact_localization.dart';
 import '../l10n/l10n.dart';
 import '../models/contact.dart';
 import '../screens/chat_screen.dart';
-import '../screens/contact_screen.dart';
+import '../screens/repeater_hub_screen.dart';
 import '../theme/mesh_theme.dart';
 import '../utils/radio_guard.dart';
 import 'mesh_ui.dart';
@@ -96,7 +96,7 @@ class NodeInfoRow extends StatelessWidget {
   }
 }
 
-/// Repeater login, then its contact page with the tools.
+/// Repeater login, then the repeater hub on success.
 void showRepeaterLoginDialog(BuildContext context, Contact repeater) {
   if (!ensureRadioConnected(context)) return;
   showDialog(
@@ -108,9 +108,10 @@ void showRepeaterLoginDialog(BuildContext context, Contact repeater) {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => ContactScreen(
-              contact: repeater,
-              login: (password: password, isAdmin: isAdmin),
+            builder: (context) => RepeaterHubScreen(
+              repeater: repeater,
+              password: password,
+              isAdmin: isAdmin,
             ),
           ),
         );
@@ -119,8 +120,7 @@ void showRepeaterLoginDialog(BuildContext context, Contact repeater) {
   );
 }
 
-/// Room login, then the room chat (or its contact page with the tools when
-/// [manage] is set).
+/// Room login, then the room chat (or the hub when [manage] is set).
 void showRoomLoginDialog(
   BuildContext context,
   Contact room, {
@@ -137,9 +137,10 @@ void showRoomLoginDialog(
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => ContactScreen(
-                contact: room,
-                login: (password: password, isAdmin: isAdmin),
+              builder: (context) => RepeaterHubScreen(
+                repeater: room,
+                password: password,
+                isAdmin: isAdmin,
               ),
             ),
           );

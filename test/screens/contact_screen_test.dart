@@ -15,16 +15,15 @@ import 'package:meshcore_open/models/contact_group.dart';
 import 'package:meshcore_open/models/path_selection.dart';
 import 'package:meshcore_open/screens/contact_screen.dart';
 import 'package:meshcore_open/screens/contacts_screen.dart';
+import 'package:meshcore_open/screens/repeater_hub_screen.dart';
 import 'package:meshcore_open/screens/share_contact_screen.dart';
-import 'package:meshcore_open/screens/telemetry_screen.dart';
 import 'package:meshcore_open/services/app_settings_service.dart';
 import 'package:meshcore_open/services/path_history_service.dart';
-import 'package:meshcore_open/services/repeater_version_probe.dart';
 import 'package:meshcore_open/services/storage_service.dart';
 import 'package:meshcore_open/services/ui_view_state_service.dart';
 import 'package:meshcore_open/storage/contact_group_store.dart';
+import 'package:meshcore_open/storage/contact_nickname_store.dart';
 import 'package:meshcore_open/storage/prefs_manager.dart';
-import 'package:meshcore_open/widgets/contact_visuals.dart';
 import 'package:meshcore_open/widgets/detail_card.dart';
 import 'package:meshcore_open/widgets/mesh_nav_tile.dart';
 import 'package:meshcore_open/widgets/repeater_login_dialog.dart';
@@ -116,6 +115,7 @@ Contact _node(
   int seed = 1,
   int hops = 0,
   int flags = 0,
+  Duration age = const Duration(hours: 2),
 }) => Contact(
   publicKey: Uint8List.fromList(List<int>.generate(32, (i) => seed + i)),
   name: name,
@@ -123,7 +123,7 @@ Contact _node(
   flags: flags,
   pathLength: hops,
   path: Uint8List.fromList(List<int>.generate(hops < 0 ? 0 : hops, (i) => i)),
-  lastSeen: DateTime.now().subtract(const Duration(hours: 2)),
+  lastSeen: DateTime.now().subtract(age),
 );
 
 Future<AppSettingsService> _pump(
@@ -204,116 +204,65 @@ void main() {
     await PrefsManager.initialize();
   });
 
-  testWidgets('a repeater shows its tools only after a login', (tester) async {
+  testWidgets('Manage logs in, then opens the management page', (tester) async {
     final hill = _node('Hill', advTypeRepeater);
     final radio = _FakeRadio([hill]);
     await _pump(tester, radio, ContactScreen(contact: hill));
-
-    expect(_buttons(tester), {
-      _l10n.contactPage_manage: true,
-      _l10n.contacts_ping: true,
-      _l10n.routing_title: true,
-      _l10n.contact_telemetry: true,
-    });
-    expect(
-      find.text(_l10n.contactPage_afterLogin.toUpperCase()),
-      findsOneWidget,
-    );
-    for (final tool in [
-      _l10n.settings_deviceInfo,
-      _l10n.repeater_status,
-      _l10n.repeater_telemetry,
-      _l10n.repeater_neighbors,
-      _l10n.repeater_cli,
-      _l10n.repeater_settings,
-    ]) {
-      expect(_row(tester, tool).onTap, isNull, reason: tool);
-    }
     // A repeater has no chat.
     expect(_rows(tester), isNot(contains(_l10n.contact_clearChat)));
     expect(find.byType(SwitchListTile), findsNothing);
     expect(radio.sent, isEmpty, reason: 'opening the page sends nothing');
 
-    await _tapButton(tester, _l10n.contactPage_manage);
-    final dialog = tester.widget<RepeaterLoginDialog>(
-      find.byType(RepeaterLoginDialog),
-    );
-    Navigator.pop(tester.element(find.byType(RepeaterLoginDialog)));
-    dialog.onLogin('secret', false);
-    await _settle(tester);
+    Future<void> logIn({required bool admin}) async {
+      await _tapButton(tester, _l10n.contactPage_manage);
+      final dialog = tester.widget<RepeaterLoginDialog>(
+        find.byType(RepeaterLoginDialog),
+      );
+      Navigator.pop(tester.element(find.byType(RepeaterLoginDialog)));
+      dialog.onLogin('secret', admin);
+      await _settle(tester);
+    }
 
-    expect(_buttons(tester).keys.first, _l10n.repeater_status);
+    Future<void> back() async {
+      await tester.tap(find.byType(BackButton));
+      await _settle(tester);
+    }
+
+    RepeaterHubScreen hub() =>
+        tester.widget<RepeaterHubScreen>(find.byType(RepeaterHubScreen));
+
+    await logIn(admin: false);
+    expect((hub().password, hub().isAdmin), ('secret', false));
+    await back();
     expect(find.text(_l10n.repeater_roleGuest), findsOneWidget);
-    expect(find.text(_l10n.contactPage_afterLogin.toUpperCase()), findsNothing);
-    expect(_row(tester, _l10n.repeater_status).onTap, isNotNull);
-    expect(_rows(tester), isNot(contains(_l10n.repeater_cli)));
-    expect(_rows(tester), isNot(contains(_l10n.appSettings_batteryChemistry)));
-  });
+    // The tools stay on their own page.
+    expect(_rows(tester), isNot(contains(_l10n.repeater_status)));
 
-  testWidgets('an admin gets the CLI, settings and battery chemistry', (
-    tester,
-  ) async {
-    final hill = _node('Hill', advTypeRepeater);
-    final settings = await _pump(
-      tester,
-      _FakeRadio([hill]),
-      ContactScreen(contact: hill, login: (password: 'x', isAdmin: true)),
-    );
-    expect(_row(tester, _l10n.repeater_cli).onTap, isNotNull);
-    expect(_row(tester, _l10n.repeater_settings).onTap, isNotNull);
-
-    await tester.tap(find.text(_l10n.appSettings_batteryChemistry));
-    await _settle(tester);
-    await tester.tap(find.text(_l10n.appSettings_batteryLipoHv));
-    await _settle(tester);
-    expect(settings.batteryChemistryForRepeater(hill.publicKeyHex), 'lipo_hv');
-    expect(
-      _row(tester, _l10n.appSettings_batteryChemistry).value,
-      _l10n.appSettings_batteryLipoHv,
-    );
-    // The 'ver' probe of an admin login retries on a timer.
+    // A guest can log in again as admin; an admin goes straight in.
+    await logIn(admin: true);
+    expect(hub().isAdmin, isTrue);
+    await back();
+    expect(find.text(_l10n.repeater_roleAdmin), findsOneWidget);
+    await _tapButton(tester, _l10n.contactPage_manage);
+    expect(find.byType(RepeaterLoginDialog), findsNothing);
+    expect(hub().isAdmin, isTrue);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 5));
   });
 
-  testWidgets('Trace needs hops; without them Locate takes its place', (
+  testWidgets('each type has its four buttons and Path Trace where it works', (
     tester,
   ) async {
-    for (final (type, hops, buttons, row) in [
-      (
-        advTypeChat,
-        2,
-        [
-          _l10n.contactPage_chat,
-          _l10n.contactPage_trace,
-          _l10n.routing_title,
-          _l10n.contact_telemetry,
-        ],
-        _l10n.map_requestLocation,
-      ),
-      (
-        advTypeChat,
-        0,
-        [
-          _l10n.contactPage_chat,
-          _l10n.routing_title,
-          _l10n.contact_telemetry,
-          _l10n.contactPage_locate,
-        ],
-        null,
-      ),
-      for (final (hops, row) in [(2, _l10n.contacts_pathTrace), (0, null)])
-        (
-          advTypeSensor,
-          hops,
-          [
-            _l10n.contact_telemetry,
-            _l10n.contactPage_chat,
-            _l10n.routing_title,
-            _l10n.contactPage_locate,
-          ],
-          row,
-        ),
+    final chat = _l10n.contactPage_chat;
+    final telemetry = _l10n.contact_telemetry;
+    final manage = _l10n.contactPage_manage;
+    for (final (type, hops, buttons, trace) in [
+      (advTypeChat, 2, [chat, telemetry], true),
+      (advTypeChat, 0, [chat, telemetry], false),
+      (advTypeSensor, 2, [telemetry, chat], true),
+      (advTypeSensor, 0, [telemetry, chat], false),
+      (advTypeRoom, 0, [_l10n.contactPage_join, manage], true),
+      (advTypeRepeater, 2, [manage, _l10n.contacts_ping], false),
     ]) {
       final node = _node('Node', type, hops: hops);
       await _pump(
@@ -322,59 +271,191 @@ void main() {
         ContactScreen(key: UniqueKey(), contact: node),
       );
       final reason = 'type $type, $hops hops';
-      expect(_buttons(tester).keys, buttons, reason: reason);
-      // The action without a button stays in the list.
+      expect(_buttons(tester).keys, [
+        ...buttons,
+        _l10n.routing_title,
+        _l10n.contactPage_favorite,
+      ], reason: reason);
       expect(
-        _rows(
-          tester,
-        ).intersection({_l10n.contacts_pathTrace, _l10n.map_requestLocation}),
-        {?row},
-        reason: reason,
-      );
-      expect(
-        find.text(
-          (hops == 0 ? _l10n.chat_direct : _l10n.chat_hopsCount(2))
-              .toUpperCase(),
-        ),
-        findsOneWidget,
+        _rows(tester).contains(_l10n.contacts_pathTrace),
+        trace,
         reason: reason,
       );
     }
   });
 
-  testWidgets('Telemetry on a repeater logs in first', (tester) async {
-    final hill = _node('Hill', advTypeRepeater);
-    final radio = _FakeRadio([hill]);
-    await _pump(tester, radio, ContactScreen(contact: hill));
-    await _tapButton(tester, _l10n.contact_telemetry);
-    expect(find.byType(TelemetryScreen), findsNothing);
-    final dialog = tester.widget<RepeaterLoginDialog>(
-      find.byType(RepeaterLoginDialog),
-    );
-    Navigator.pop(tester.element(find.byType(RepeaterLoginDialog)));
-    dialog.onLogin('secret', false);
-    await tester.pump();
-    expect(find.byType(TelemetryScreen, skipOffstage: false), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(minutes: 5));
-  });
-
-  testWidgets('the header shows the type, role, key and location', (
+  testWidgets('the menu switches to folding sections and keeps the choice', (
     tester,
   ) async {
+    final ana = _node('Ana', advTypeChat);
+    await _pump(tester, _FakeRadio([ana]), ContactScreen(contact: ana));
+    expect(find.byType(ExpansionTile), findsNothing);
+    final all = {
+      ..._rows(tester),
+      for (final row in tester.widgetList<SwitchListTile>(
+        find.byType(SwitchListTile),
+      ))
+        (row.title! as Text).data,
+    };
+
+    await tester.tap(find.byTooltip(_l10n.contacts_moreOptions));
+    await _settle(tester);
+    await tester.tap(find.text(_l10n.contactPage_viewFolding));
+    await _settle(tester);
+    // Only the first section starts open.
+    expect(_rows(tester), contains(_l10n.contactPage_lastAdvert));
+    expect(_rows(tester), isNot(contains(_l10n.shareContact_title)));
+    expect(
+      tester
+          .widgetList<ExpansionTile>(find.byType(ExpansionTile))
+          .map((tile) => (tile.title as Text).data),
+      [
+        _l10n.contactPage_signal,
+        _l10n.contactPage_share,
+        _l10n.contactPage_nameGroups,
+        _l10n.contactPage_chat,
+        _l10n.contactPage_mayRead,
+        _l10n.contacts_remove,
+      ],
+    );
+    for (final title in [
+      _l10n.contactPage_share,
+      _l10n.contactPage_nameGroups,
+      _l10n.contactPage_chat,
+      _l10n.contactPage_mayRead,
+      _l10n.contacts_remove,
+    ]) {
+      await tester.tap(find.widgetWithText(ExpansionTile, title));
+      await _settle(tester);
+    }
+    expect(
+      {
+        ..._rows(tester),
+        for (final row in tester.widgetList<SwitchListTile>(
+          find.byType(SwitchListTile),
+        ))
+          (row.title! as Text).data,
+      },
+      all,
+      reason: 'both views hold the same rows',
+    );
+
+    final restored = UiViewStateService();
+    await restored.initialize();
+    expect(restored.contactPageView, ContactPageView.folding);
+  });
+
+  testWidgets('a nickname shows on the page and in the list, both searchable', (
+    tester,
+  ) async {
+    final ana = _node('Ana', advTypeChat);
+    final radio = _FakeRadio([ana, _node('Ben', advTypeChat, seed: 5)]);
+    await _pump(tester, radio, ContactScreen(contact: ana));
+    Future<void> rename(String name) async {
+      await tester.tap(find.text(_l10n.contactPage_nickname));
+      await _settle(tester);
+      await tester.enterText(find.byType(TextField), name);
+      await tester.tap(find.text(_l10n.common_save));
+      await _settle(tester);
+    }
+
+    await rename(' Sister ');
+    expect(_row(tester, _l10n.contactPage_nickname).value, 'Sister');
+    expect(
+      find.text('Ana · ${ana.typeLabel(_l10n)}'),
+      findsOneWidget,
+      reason: 'the own name stays visible',
+    );
+    // Others get the contact's own name.
+    await tester.tap(find.text(_l10n.shareContact_title));
+    await _settle(tester);
+    expect(
+      tester.widget<ShareContactScreen>(find.byType(ShareContactScreen)).name,
+      'Ana',
+    );
+    Navigator.pop(tester.element(find.byType(ShareContactScreen)));
+    await _settle(tester);
+
+    for (final query in ['sis', 'ana']) {
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester, radio, const ContactsScreen());
+      tester
+          .element(find.byType(ContactsScreen))
+          .read<UiViewStateService>()
+          .setContactsSearchText(query);
+      await _settle(tester);
+      expect(
+        find.textContaining('Sister', findRichText: true),
+        findsOneWidget,
+        reason: query,
+      );
+      expect(find.textContaining('Ben', findRichText: true), findsNothing);
+    }
+
+    await tester.pumpWidget(const SizedBox());
+    await _pump(tester, radio, ContactScreen(contact: ana));
+    await rename('');
+    expect(
+      _row(tester, _l10n.contactPage_nickname).value,
+      _l10n.contactPage_groupsNone,
+    );
+    expect(ContactNicknameStore.load(_radioKey), isEmpty);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('Node Clock shows only when the clock surely runs ahead', (
+    tester,
+  ) async {
+    for (final (age, shown) in [
+      (const Duration(hours: 2), false),
+      (const Duration(minutes: -2), false),
+      (const Duration(hours: -29), true),
+    ]) {
+      final hill = _node('Hill', advTypeRepeater, age: age);
+      await _pump(
+        tester,
+        _FakeRadio([hill]),
+        ContactScreen(key: UniqueKey(), contact: hill),
+      );
+      expect(_rows(tester), contains(_l10n.contactPage_lastAdvert));
+      expect(
+        _rows(tester).contains(_l10n.contactPage_nodeClock),
+        shown,
+        reason: '$age',
+      );
+    }
+  });
+
+  testWidgets('Line of Sight opens with the contact as an end', (tester) async {
+    final hill = _node(
+      'Hill',
+      advTypeRepeater,
+    ).copyWith(latitude: 38.7223, longitude: -9.1393);
+    await _pump(tester, _FakeRadio([hill]), ContactScreen(contact: hill));
+    _row(tester, _l10n.map_lineOfSight).onTap!();
+    final route = tester.element(find.byType(ContactScreen));
+    expect(Navigator.canPop(route), isTrue);
+    await tester.pumpWidget(const SizedBox());
+
+    final unplaced = _node('Far', advTypeRepeater);
+    await _pump(
+      tester,
+      _FakeRadio([unplaced]),
+      ContactScreen(key: UniqueKey(), contact: unplaced),
+    );
+    expect(_rows(tester), isNot(contains(_l10n.map_lineOfSight)));
+  });
+
+  testWidgets('the header shows the type, key and location', (tester) async {
     Iterable<String> links() => tester
         .widgetList<DetailLinkRow>(find.byType(DetailLinkRow))
         .map((row) => row.text);
     final hill = _node('Hill', advTypeRepeater);
-    await _pump(
-      tester,
-      _FakeRadio([hill]),
-      ContactScreen(contact: hill, login: (password: 'x', isAdmin: false)),
-    );
+    await _pump(tester, _FakeRadio([hill]), ContactScreen(contact: hill));
     expect(find.text(_l10n.contactPage_contact), findsOneWidget);
     expect(find.text('Hill'), findsOneWidget);
     expect(find.text(hill.typeLabel(_l10n)), findsOneWidget);
-    expect(find.text(_l10n.repeater_roleGuest), findsOneWidget);
     expect(find.text(_l10n.contacts_lastSeenHoursAgo(2)), findsOneWidget);
     expect(links(), [hill.publicKeyHex]);
 
@@ -385,7 +466,6 @@ void main() {
       ContactScreen(key: UniqueKey(), contact: placed),
     );
     expect(links(), [hill.publicKeyHex, '38.72230, -9.13930']);
-    expect(find.text(_l10n.repeater_roleGuest), findsNothing);
 
     await tester.tap(find.text(hill.publicKeyHex));
     await _settle(tester);
@@ -407,8 +487,8 @@ void main() {
     expect(_buttons(tester), {
       _l10n.contactPage_chat: true,
       _l10n.contactPage_manage: false,
-      _l10n.contactPage_trace: false,
       _l10n.routing_title: true,
+      _l10n.contactPage_favorite: false,
     });
     expect(_row(tester, _l10n.contacts_ShareContact).onTap, isNull);
     expect(_row(tester, _l10n.contacts_removeFromContacts).onTap, isNull);
@@ -423,10 +503,6 @@ void main() {
       false,
       false,
     ]);
-    final star = tester.widget<IconButton>(
-      find.widgetWithIcon(IconButton, Icons.star_border),
-    );
-    expect(star.onPressed, isNull);
   });
 
   testWidgets('a telemetry switch sends all three flags and shows the result', (
@@ -632,46 +708,6 @@ void main() {
     expect(_row(tester, _l10n.contactPage_groups).value, 'Hiking');
   });
 
-  testWidgets('scrolling does not start the version probe again', (
-    tester,
-  ) async {
-    final hill = _node('Hill', advTypeRepeater);
-    await _pump(
-      tester,
-      _FakeRadio([hill]),
-      ContactScreen(contact: hill, login: (password: 'x', isAdmin: true)),
-    );
-    await tester.binding.setSurfaceSize(const Size(320, 480));
-    await tester.pump();
-    final probe = find.byType(RepeaterVersionProbeOnOpen, skipOffstage: false);
-    final state = tester.state(probe);
-    await tester.drag(find.byType(ListView), const Offset(0, -2000));
-    await _settle(tester);
-    expect(probe, findsOneWidget);
-    expect(tester.state(probe), same(state));
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(minutes: 5));
-  });
-
-  testWidgets('screen readers get the avatar as its own button', (
-    tester,
-  ) async {
-    final semantics = tester.ensureSemantics();
-    final ana = _node('Ana', advTypeChat);
-    await _pump(tester, _FakeRadio([ana]), const ContactsScreen());
-    expect(
-      tester.getSemantics(find.bySemanticsLabel(_l10n.contact_info)),
-      isSemantics(
-        label: _l10n.contact_info,
-        isButton: true,
-        hasTapAction: true,
-      ),
-    );
-    semantics.dispose();
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 2));
-  });
-
   testWidgets('the star adds and removes a favorite', (tester) async {
     final ana = _node('Ana', advTypeChat);
     final ben = _node('Ben', advTypeChat, seed: 5, flags: contactFlagFavorite);
@@ -689,10 +725,7 @@ void main() {
   ) async {
     final heard = _node('Heard', advTypeChat);
     await _pump(tester, _FakeRadio([]), ContactScreen(contact: heard));
-    final star = tester.widget<IconButton>(
-      find.widgetWithIcon(IconButton, Icons.star_border),
-    );
-    expect(star.onPressed, isNull);
+    expect(_buttons(tester)[_l10n.contactPage_favorite], isFalse);
     for (final title in [
       _l10n.contact_teleBase,
       _l10n.contact_teleLoc,
@@ -701,34 +734,7 @@ void main() {
       final row = find.widgetWithText(SwitchListTile, title);
       expect(tester.widget<SwitchListTile>(row).onChanged, isNull);
     }
-    expect(_buttons(tester)[_l10n.contactPage_locate], isFalse);
     expect(_buttons(tester)[_l10n.contactPage_chat], isTrue);
-  });
-
-  testWidgets('only chat and sensor contacts can be asked for a location', (
-    tester,
-  ) async {
-    for (final (type, shown) in [
-      (advTypeChat, true),
-      (advTypeSensor, true),
-      (advTypeRepeater, false),
-      (advTypeRoom, false),
-    ]) {
-      final node = _node('Node', type);
-      await _pump(
-        tester,
-        _FakeRadio([node]),
-        ContactScreen(key: UniqueKey(), contact: node),
-      );
-      expect(
-        {
-          ..._rows(tester),
-          ..._buttons(tester).keys,
-        }.any({_l10n.map_requestLocation, _l10n.contactPage_locate}.contains),
-        shown,
-        reason: 'type $type',
-      );
-    }
   });
 
   testWidgets('from a chat, Chat goes back to it', (tester) async {
@@ -774,30 +780,27 @@ void main() {
       ),
     );
 
-    testWidgets('opens the page of a repeater on a tap', (tester) async {
-      final radio = _FakeRadio([_node('Hill', advTypeRepeater)]);
-      await _pump(tester, radio, const ContactsScreen());
-      await tester.tap(row('Hill'));
-      await _settle(tester);
-      expect(find.byType(ContactScreen), findsOneWidget);
-      expect(find.byType(RepeaterLoginDialog), findsNothing);
-    });
-
-    testWidgets('opens the page on a long press or from the avatar', (
-      tester,
-    ) async {
-      final radio = _FakeRadio([_node('Ana', advTypeChat)]);
-      await _pump(tester, radio, const ContactsScreen());
-      await tester.longPress(row('Ana'));
-      await _settle(tester);
-      expect(find.byType(ContactScreen), findsOneWidget);
-
-      Navigator.pop(tester.element(find.byType(ContactScreen)));
-      await _settle(tester);
-      expect(find.byType(ContactScreen), findsNothing);
-      await tester.tap(find.byType(ContactAvatar));
-      await _settle(tester);
-      expect(find.byType(ContactScreen), findsOneWidget);
+    testWidgets('opens the contact page for every type', (tester) async {
+      for (final type in [
+        advTypeChat,
+        advTypeRepeater,
+        advTypeRoom,
+        advTypeSensor,
+      ]) {
+        final radio = _FakeRadio([_node('Node', type)]);
+        await _pump(tester, radio, const ContactsScreen());
+        for (final open in [tester.tap, tester.longPress]) {
+          await open(row('Node'));
+          await _settle(tester);
+          expect(find.byType(ContactScreen), findsOneWidget);
+          expect(find.byType(Dialog), findsNothing);
+          expect(radio.sent, isEmpty);
+          Navigator.pop(tester.element(find.byType(ContactScreen)));
+          await _settle(tester);
+        }
+        await tester.pumpWidget(const SizedBox());
+      }
+      await tester.pump(const Duration(seconds: 2));
     });
   });
 }

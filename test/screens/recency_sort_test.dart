@@ -15,7 +15,6 @@ import 'package:meshcore_open/models/channel_message.dart';
 import 'package:meshcore_open/models/contact.dart';
 import 'package:meshcore_open/models/message.dart';
 import 'package:meshcore_open/screens/channels_screen.dart';
-import 'package:meshcore_open/screens/chat_screen.dart';
 import 'package:meshcore_open/screens/contact_screen.dart';
 import 'package:meshcore_open/screens/contacts_screen.dart';
 import 'package:meshcore_open/services/app_debug_log_service.dart';
@@ -451,7 +450,7 @@ void main() {
     await tester.tap(find.text('Amy'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.byType(ChatScreen), findsOneWidget);
+    expect(find.byType(ContactScreen), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }

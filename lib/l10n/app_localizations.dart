@@ -16568,35 +16568,95 @@ abstract class AppLocalizations {
   /// **'Join'**
   String get contactPage_join;
 
-  /// No description provided for @contactPage_locate.
-  ///
-  /// In en, this message translates to:
-  /// **'Locate'**
-  String get contactPage_locate;
-
   /// No description provided for @contactPage_manage.
   ///
   /// In en, this message translates to:
   /// **'Manage'**
   String get contactPage_manage;
 
-  /// No description provided for @contactPage_trace.
+  /// No description provided for @contactPage_favorite.
   ///
   /// In en, this message translates to:
-  /// **'Trace'**
-  String get contactPage_trace;
-
-  /// No description provided for @contactPage_connection.
-  ///
-  /// In en, this message translates to:
-  /// **'Connection'**
-  String get contactPage_connection;
+  /// **'Favorite'**
+  String get contactPage_favorite;
 
   /// No description provided for @contactPage_contact.
   ///
   /// In en, this message translates to:
   /// **'Contact'**
   String get contactPage_contact;
+
+  /// Menu choice: shows the contact page with every section open
+  ///
+  /// In en, this message translates to:
+  /// **'By Task'**
+  String get contactPage_viewByTask;
+
+  /// Menu choice: shows the contact page with sections that open on a tap
+  ///
+  /// In en, this message translates to:
+  /// **'Folding Sections'**
+  String get contactPage_viewFolding;
+
+  /// No description provided for @contactPage_signal.
+  ///
+  /// In en, this message translates to:
+  /// **'Signal and Route'**
+  String get contactPage_signal;
+
+  /// No description provided for @contactPage_lastAdvert.
+  ///
+  /// In en, this message translates to:
+  /// **'Last Advert'**
+  String get contactPage_lastAdvert;
+
+  /// No description provided for @contactPage_nodeClock.
+  ///
+  /// In en, this message translates to:
+  /// **'Node Clock'**
+  String get contactPage_nodeClock;
+
+  /// Value of Node Clock: the contact's clock runs ahead of the real time
+  ///
+  /// In en, this message translates to:
+  /// **'Ahead'**
+  String get contactPage_clockAhead;
+
+  /// No description provided for @contactPage_share.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get contactPage_share;
+
+  /// No description provided for @contactPage_shareSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code, link, advert'**
+  String get contactPage_shareSummary;
+
+  /// No description provided for @contactPage_organize.
+  ///
+  /// In en, this message translates to:
+  /// **'Organize'**
+  String get contactPage_organize;
+
+  /// No description provided for @contactPage_nameGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Name and Groups'**
+  String get contactPage_nameGroups;
+
+  /// No description provided for @contactPage_nickname.
+  ///
+  /// In en, this message translates to:
+  /// **'Nickname'**
+  String get contactPage_nickname;
+
+  /// No description provided for @contactPage_nicknameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only shown in this app. Leave it empty to use the contact\'s own name.'**
+  String get contactPage_nicknameHint;
 
   /// No description provided for @contactPage_groups.
   ///
@@ -16616,17 +16676,29 @@ abstract class AppLocalizations {
   /// **'No groups yet. Create one from the group menu in Contacts.'**
   String get contactPage_groupsEmpty;
 
+  /// No description provided for @contactPage_chatSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks, compression, background'**
+  String get contactPage_chatSummary;
+
   /// Section title above switches for what this contact can request from the user's radio (battery, location, sensors)
   ///
   /// In en, this message translates to:
-  /// **'This contact may read'**
+  /// **'This Contact May Read'**
   String get contactPage_mayRead;
 
-  /// Section title above tools that become available after logging in to a repeater or room
+  /// Under the section title Remove: what can be removed
   ///
   /// In en, this message translates to:
-  /// **'After login'**
-  String get contactPage_afterLogin;
+  /// **'The chat or the contact'**
+  String get contactPage_removeChatOrContact;
+
+  /// Under the section title Remove: what can be removed
+  ///
+  /// In en, this message translates to:
+  /// **'The contact'**
+  String get contactPage_removeContact;
 }
 
 class _AppLocalizationsDelegate

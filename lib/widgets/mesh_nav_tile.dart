@@ -53,6 +53,9 @@ class MeshNavTile extends StatelessWidget {
   /// Shows the 18px spinner in place of the chevron and ignores taps while
   /// the row's action runs (e.g. a radio command). The row isn't dimmed.
   final bool busy;
+
+  /// Only shows its [value]: neither a button nor dimmed.
+  final bool readOnly;
   final Widget? trailing;
   final int? subtitleMaxLines;
   final EdgeInsetsGeometry padding;
@@ -69,6 +72,7 @@ class MeshNavTile extends StatelessWidget {
     this.iconColor,
     this.showChevron = true,
     this.busy = false,
+    this.readOnly = false,
     this.trailing,
     this.subtitleMaxLines,
     this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -147,10 +151,16 @@ class MeshNavTile extends StatelessWidget {
               ),
             ),
           )
-        else if (showChevron && trailing == null)
+        else if (showChevron && !readOnly && trailing == null)
           Icon(Icons.chevron_right, color: scheme.onSurfaceVariant, size: 24),
       ],
     );
+
+    if (readOnly) {
+      return MergeSemantics(
+        child: Padding(padding: padding, child: row),
+      );
+    }
 
     return MergeSemantics(
       child: Semantics(

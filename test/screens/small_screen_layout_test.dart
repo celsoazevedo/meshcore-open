@@ -60,6 +60,7 @@ import 'package:meshcore_open/screens/region_management_screen.dart';
 import 'package:meshcore_open/screens/repeater_cli_screen.dart';
 import 'package:meshcore_open/screens/node_location_screen.dart';
 import 'package:meshcore_open/screens/repeater_device_info_screen.dart';
+import 'package:meshcore_open/screens/repeater_hub_screen.dart';
 import 'package:meshcore_open/screens/repeater_settings_screen.dart';
 import 'package:meshcore_open/screens/repeater_status_screen.dart';
 import 'package:meshcore_open/screens/connect_screen.dart';
@@ -301,6 +302,21 @@ _interactions = {
   'DeviceInfo scrolled': (t, _) async {
     await t.drag(find.byType(ListView), const Offset(0, -3000));
   },
+  'Contact chat folding': (t, _) async {
+    final share = find.byIcon(Icons.share_outlined);
+    final view = t
+        .element(find.byType(ContactScreen))
+        .read<UiViewStateService>();
+    view.setContactPageView(ContactPageView.folding);
+    addTearDown(() => view.setContactPageView(ContactPageView.byTask));
+    await t.pump(const Duration(milliseconds: 500));
+    await t.scrollUntilVisible(
+      share,
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await t.tap(share);
+  },
   'Contact chat scrolled': (t, _) async {
     await t.drag(find.byType(ListView), const Offset(0, -3000));
   },
@@ -421,9 +437,12 @@ final Map<String, _ScreenBuilder> _screens = {
   'Contact room': (c) => ContactScreen(contact: _contactOfType(c, advTypeRoom)),
   'Contact repeater': (c) =>
       ContactScreen(contact: _contactOfType(c, advTypeRepeater)),
-  'Contact repeater admin': (c) => ContactScreen(
-    contact: _contactOfType(c, advTypeRepeater),
-    login: (password: '', isAdmin: true),
+  'Contact chat folding': (c) =>
+      ContactScreen(contact: _contactOfType(c, advTypeChat)),
+  'RepeaterHub': (c) => RepeaterHubScreen(
+    repeater: _contactOfType(c, advTypeRepeater),
+    password: '',
+    isAdmin: true,
   ),
   'RepeaterDeviceInfo': (c) => RepeaterDeviceInfoScreen(
     repeater: _contactOfType(c, advTypeRepeater),

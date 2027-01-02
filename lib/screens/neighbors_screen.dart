@@ -729,7 +729,7 @@ class _NeighborsScreenState extends State<NeighborsScreen> {
     );
   }
 
-  /// Opens a resolved neighbor: the login dialog, then its contact page.
+  /// Opens a resolved neighbor: the login dialog, then its hub.
   void _openNeighbor(Contact contact) =>
       showRepeaterLoginDialog(context, contact);
 }

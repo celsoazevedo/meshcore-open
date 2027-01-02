@@ -20,6 +20,7 @@ import '../services/ui_view_state_service.dart';
 import '../theme/mesh_theme.dart';
 import '../utils/contact_search.dart';
 import '../storage/contact_group_store.dart';
+import '../storage/contact_nickname_store.dart';
 import '../widgets/connect_sheet.dart';
 import '../utils/radio_guard.dart';
 import '../utils/route_transitions.dart';
@@ -39,7 +40,6 @@ import '../helpers/snack_bar_builder.dart';
 import 'add_contact_screen.dart';
 import 'bookmarks_screen.dart';
 import 'channels_screen.dart';
-import 'chat_screen.dart';
 import 'contact_screen.dart';
 import 'discovery_screen.dart';
 import 'map_screen.dart';
@@ -59,6 +59,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
   final ContactGroupStore _groupStore = ContactGroupStore();
   MeshCoreConnector? _scopeSyncConnector;
   List<ContactGroup> _groups = [];
+  Map<String, String> _nicknames = const {};
   String _loadedGroupScopeKeyHex = '';
   Timer? _searchDebounce;
 
@@ -74,6 +75,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
         .contactsSearchText;
     _loadGroups();
     ContactGroupStore.saves.addListener(_loadGroups);
+    ContactNicknameStore.saves.addListener(_loadGroups);
     _clearAdvertNotifications();
   }
 
@@ -100,6 +102,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
     _searchDebounce?.cancel();
     _searchController.dispose();
     ContactGroupStore.saves.removeListener(_loadGroups);
+    ContactNicknameStore.saves.removeListener(_loadGroups);
     _scopeSyncConnector?.removeListener(_handleConnectorScopeChange);
     super.dispose();
   }
@@ -145,6 +148,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
     setState(() {
       _loadedGroupScopeKeyHex = selfPublicKeyHex;
       _groups = groups;
+      _nicknames = ContactNicknameStore.load(selfPublicKeyHex);
       _ensureValidSelectedGroup();
     });
   }
@@ -832,6 +836,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
       _rowCache.clear();
       _rowCacheConnector = connector;
     }
+    final name = _nicknames[contact.publicKeyHex] ?? contact.name;
     final unreadCount = connector.getUnreadCountForContact(contact);
     final pathHashByteWidth = connector.pathHashByteWidth;
     // Relative ("5 mins ago"), so it can change while the contact does not.
@@ -842,6 +847,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
     final cached = _rowCache[contact.publicKeyHex];
     if (cached != null &&
         identical(cached.contact, contact) &&
+        cached.name == name &&
         cached.index == index &&
         cached.unreadCount == unreadCount &&
         cached.pathHashByteWidth == pathHashByteWidth &&
@@ -853,14 +859,14 @@ class _ContactsScreenState extends State<ContactsScreen> {
     return _rowCache[contact.publicKeyHex] = _ContactTileEntrance(
       index: index,
       contact: contact,
+      name: name,
       pathHashByteWidth: pathHashByteWidth,
       lastSeenLabel: lastSeenLabel,
       unreadCount: unreadCount,
       isFavorite: contact.isFavorite,
       // The State's context: rows outlive the list's item context while the
       // list is swapped for an empty state.
-      onTap: () => _openContact(this.context, contact),
-      onOpenPage: () => _openContactPage(this.context, contact),
+      onTap: () => _openContactPage(this.context, contact),
       onManage: _manageAction(this.context, contact),
     );
   }
@@ -885,6 +891,8 @@ class _ContactsScreenState extends State<ContactsScreen> {
         : const <DateTime>[];
     return _filteredCache.get(contacts, [
       viewState.contactsSearchText,
+      ContactNicknameStore.saves.value,
+      connector.storageKeyHex,
       viewState.contactsSelectedGroupName,
       selectedGroup?.memberKeys ?? const <String>[],
       selfKey == null ? null : pubKeyToHex(selfKey),
@@ -907,9 +915,16 @@ class _ContactsScreenState extends State<ContactsScreen> {
     MeshCoreConnector connector,
     UiViewStateService viewState,
   ) {
+    // Searched and sorted by nickname; the own name still finds a contact.
+    Contact named(Contact contact) {
+      final nickname = _nicknames[contact.publicKeyHex];
+      return nickname == null ? contact : contact.copyWith(name: nickname);
+    }
+
     var filtered = contacts.where((contact) {
       if (viewState.contactsSearchText.isEmpty) return true;
-      return matchesContactQuery(contact, viewState.contactsSearchText);
+      return matchesContactQuery(contact, viewState.contactsSearchText) ||
+          matchesContactQuery(named(contact), viewState.contactsSearchText);
     }).toList();
 
     final selectedGroup = _selectedGroupForName(
@@ -972,9 +987,14 @@ class _ContactsScreenState extends State<ContactsScreen> {
       }
     }
 
+    final names = {for (final c in filtered) c.publicKeyHex: named(c)};
     filtered.sort(
-      (a, b) =>
-          compareContactQueryRank(a, b, viewState.contactsSearchText, tieBreak),
+      (a, b) => compareContactQueryRank(
+        names[a.publicKeyHex]!,
+        names[b.publicKeyHex]!,
+        viewState.contactsSearchText,
+        tieBreak,
+      ),
     );
 
     return filtered;
@@ -992,31 +1012,6 @@ class _ContactsScreenState extends State<ContactsScreen> {
         return contact.type == advTypeRepeater;
       case ContactTypeFilter.rooms:
         return contact.type == advTypeRoom;
-    }
-  }
-
-  /// A tap on the row: the chat, or the contact page for repeaters.
-  void _openContact(BuildContext context, Contact contact) {
-    if (contact.type == advTypeRepeater) {
-      _openContactPage(context, contact);
-    } else if (contact.type == advTypeRoom &&
-        !isRadioReadOnly(context.read<MeshCoreConnector>())) {
-      showRoomLoginDialog(context, contact);
-    } else {
-      // Offline a room opens straight onto its saved history, read-only:
-      // logging in needs the radio.
-      final connector = context.read<MeshCoreConnector>();
-      final unread = connector.getUnreadCountForContactKey(
-        contact.publicKeyHex,
-      );
-      connector.markContactRead(contact.publicKeyHex);
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) =>
-              ChatScreen(contact: contact, initialUnreadCount: unread),
-        ),
-      );
     }
   }
 
@@ -1223,22 +1218,22 @@ void confirmRemoveContact(
 
 class _ContactTile extends StatelessWidget {
   final Contact contact;
+  final String name;
   final int pathHashByteWidth;
   final String lastSeenLabel;
   final int unreadCount;
   final bool isFavorite;
   final VoidCallback onTap;
-  final VoidCallback onOpenPage;
   final VoidCallback? onManage;
 
   const _ContactTile({
     required this.contact,
+    required this.name,
     required this.pathHashByteWidth,
     required this.lastSeenLabel,
     required this.unreadCount,
     required this.isFavorite,
     required this.onTap,
-    required this.onOpenPage,
     this.onManage,
   });
 
@@ -1247,33 +1242,15 @@ class _ContactTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
 
     final tile = GestureDetector(
-      onSecondaryTapUp: PlatformInfo.usesDesktopInput
-          ? (_) => onOpenPage()
-          : null,
+      onSecondaryTapUp: PlatformInfo.usesDesktopInput ? (_) => onTap() : null,
       child: MeshCard(
         onTap: onTap,
-        onLongPress: onOpenPage,
+        onLongPress: onTap,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         child: Row(
           children: [
-            Semantics(
-              button: true,
-              label: context.l10n.contact_info,
-              excludeSemantics: true,
-              onTap: onOpenPage,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onOpenPage,
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    end: 12,
-                    top: 3,
-                    bottom: 3,
-                  ),
-                  child: ContactAvatar(contact: contact),
-                ),
-              ),
-            ),
+            ContactAvatar(contact: contact),
+            const SizedBox(width: 12),
             // Main content. The name owns the whole first row (wrapping to
             // a second line if needed); last-seen and the route share the row
             // below so long names stay readable on narrow screens and large
@@ -1285,7 +1262,7 @@ class _ContactTile extends StatelessWidget {
                 children: [
                   Text.rich(
                     TextSpan(
-                      text: contact.name,
+                      text: name,
                       children: [
                         if (isFavorite)
                           WidgetSpan(
@@ -1440,23 +1417,23 @@ class _KeyPrefixBadge extends StatelessWidget {
 class _ContactTileEntrance extends StatelessWidget {
   final int index;
   final Contact contact;
+  final String name;
   final int pathHashByteWidth;
   final String lastSeenLabel;
   final int unreadCount;
   final bool isFavorite;
   final VoidCallback onTap;
-  final VoidCallback onOpenPage;
   final VoidCallback? onManage;
 
   const _ContactTileEntrance({
     required this.index,
     required this.contact,
+    required this.name,
     required this.pathHashByteWidth,
     required this.lastSeenLabel,
     required this.unreadCount,
     required this.isFavorite,
     required this.onTap,
-    required this.onOpenPage,
     this.onManage,
   });
 
@@ -1466,12 +1443,12 @@ class _ContactTileEntrance extends StatelessWidget {
       index: index,
       child: _ContactTile(
         contact: contact,
+        name: name,
         pathHashByteWidth: pathHashByteWidth,
         lastSeenLabel: lastSeenLabel,
         unreadCount: unreadCount,
         isFavorite: isFavorite,
         onTap: onTap,
-        onOpenPage: onOpenPage,
         onManage: onManage,
       ),
     );

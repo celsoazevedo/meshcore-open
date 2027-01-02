@@ -5949,20 +5949,34 @@
   "settings_companionCliSubtitle": "Run commands on this companion radio",
   "contactPage_chat": "Chat",
   "contactPage_join": "Join",
-  "contactPage_locate": "Locate",
   "contactPage_manage": "Manage",
-  "contactPage_trace": "Trace",
-  "contactPage_connection": "Connection",
+  "contactPage_favorite": "Favorite",
   "contactPage_contact": "Contact",
+  "contactPage_viewByTask": "By Task",
+  "@contactPage_viewByTask": {"description": "Menu choice: shows the contact page with every section open"},
+  "contactPage_viewFolding": "Folding Sections",
+  "@contactPage_viewFolding": {"description": "Menu choice: shows the contact page with sections that open on a tap"},
+  "contactPage_signal": "Signal and Route",
+  "contactPage_lastAdvert": "Last Advert",
+  "contactPage_nodeClock": "Node Clock",
+  "contactPage_clockAhead": "Ahead",
+  "@contactPage_clockAhead": {"description": "Value of Node Clock: the contact's clock runs ahead of the real time"},
+  "contactPage_share": "Share",
+  "contactPage_shareSummary": "QR code, link, advert",
+  "contactPage_organize": "Organize",
+  "contactPage_nameGroups": "Name and Groups",
+  "contactPage_nickname": "Nickname",
+  "contactPage_nicknameHint": "Only shown in this app. Leave it empty to use the contact's own name.",
   "contactPage_groups": "Groups",
   "contactPage_groupsNone": "None",
   "contactPage_groupsEmpty": "No groups yet. Create one from the group menu in Contacts.",
-  "contactPage_mayRead": "This contact may read",
+  "contactPage_chatSummary": "Bookmarks, compression, background",
+  "contactPage_mayRead": "This Contact May Read",
   "@contactPage_mayRead": {
     "description": "Section title above switches for what this contact can request from the user's radio (battery, location, sensors)"
   },
-  "contactPage_afterLogin": "After login",
-  "@contactPage_afterLogin": {
-    "description": "Section title above tools that become available after logging in to a repeater or room"
-  }
+  "contactPage_removeChatOrContact": "The chat or the contact",
+  "@contactPage_removeChatOrContact": {"description": "Under the section title Remove: what can be removed"},
+  "contactPage_removeContact": "The contact",
+  "@contactPage_removeContact": {"description": "Under the section title Remove: what can be removed"}
 }

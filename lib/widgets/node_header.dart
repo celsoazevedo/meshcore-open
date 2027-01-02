@@ -83,6 +83,10 @@ class NodeHeader extends StatelessWidget {
   final String? hint;
   final String? publicKeyHex;
 
+  /// The node's own name, when [summary] shows a nickname: it is the one
+  /// shared.
+  final String? nodeName;
+
   /// `advType*` of the node.
   final int type;
   final double? latitude;
@@ -94,6 +98,7 @@ class NodeHeader extends StatelessWidget {
     this.onTap,
     this.hint,
     required this.publicKeyHex,
+    this.nodeName,
     required this.type,
     this.latitude,
     this.longitude,
@@ -134,7 +139,7 @@ class NodeHeader extends StatelessWidget {
               hint: l10n.shareContact_title,
               onTap: () => open(
                 ShareContactScreen(
-                  name: summary.name,
+                  name: nodeName ?? summary.name,
                   publicKeyHex: key,
                   type: type,
                 ),

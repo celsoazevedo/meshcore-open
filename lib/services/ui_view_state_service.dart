@@ -14,6 +14,9 @@ enum ChannelSortOption { manual, name, latestMessages, unread }
 /// map, or both.
 enum MapSourceOption { local, online, both }
 
+/// How the contact page shows its sections: all open, or folding.
+enum ContactPageView { byTask, folding }
+
 class UiViewStateService extends ChangeNotifier {
   static const _keyContactsSelectedGroupName = 'ui_contacts_selected_group';
   static const _keyContactsSortOption = 'ui_contacts_sort_option';
@@ -22,6 +25,7 @@ class UiViewStateService extends ChangeNotifier {
   static const _keyChannelsSortOption = 'ui_channels_sort_option';
   static const _keyChannelsSortIndexLegacy = 'ui_channels_sort_index';
   static const _keyMapSource = 'ui_map_source';
+  static const _keyContactPageView = 'ui_contact_page_view';
 
   String _contactsSelectedGroupName = contactsAllGroupsValue;
   String _contactsSearchText = '';
@@ -33,6 +37,7 @@ class UiViewStateService extends ChangeNotifier {
   String _channelsSearchText = '';
   ChannelSortOption _channelsSortOption = ChannelSortOption.manual;
   MapSourceOption _mapSource = MapSourceOption.local;
+  ContactPageView _contactPageView = ContactPageView.byTask;
 
   final MapPathTraceDraft mapPathTrace = MapPathTraceDraft();
 
@@ -45,6 +50,7 @@ class UiViewStateService extends ChangeNotifier {
   String get channelsSearchText => _channelsSearchText;
   ChannelSortOption get channelsSortOption => _channelsSortOption;
   MapSourceOption get mapSource => _mapSource;
+  ContactPageView get contactPageView => _contactPageView;
 
   Future<void> initialize() async {
     final prefs = PrefsManager.instance;
@@ -81,6 +87,12 @@ class UiViewStateService extends ChangeNotifier {
       );
     }
 
+    _contactPageView =
+        ContactPageView.values.asNameMap()[prefs.getString(
+          _keyContactPageView,
+        )] ??
+        ContactPageView.byTask;
+
     final channelSortStr = prefs.getString(_keyChannelsSortOption);
     if (channelSortStr != null) {
       _channelsSortOption = ChannelSortOption.values.firstWhere(
@@ -112,6 +124,13 @@ class UiViewStateService extends ChangeNotifier {
   Future<void> reload() async {
     await initialize();
     notifyListeners();
+  }
+
+  void setContactPageView(ContactPageView value) {
+    if (_contactPageView == value) return;
+    _contactPageView = value;
+    notifyListeners();
+    unawaited(PrefsManager.instance.setString(_keyContactPageView, value.name));
   }
 
   void setContactsSelectedGroupName(String value) {
